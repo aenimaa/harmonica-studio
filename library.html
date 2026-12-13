@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d34">
+  <title>Library · Harmonica Studio</title>
+  <script src="app/shell.js"></script>
+  <link rel="stylesheet" href="app/studio.css">
+  <script defer src="app/expanded-curriculum.js"></script>
+  <script defer src="app/curriculum.js"></script>
+  <script defer src="app/library.js"></script>
+  <style>
+    .starter-path h2 { margin-bottom: 10px; }
+    .starter-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding: 0; margin: 0; list-style: none; }
+    .starter-steps a { display: block; min-height: 76px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 9px; font-size: 13px; font-weight: 650; color: var(--ink); text-decoration: none; }
+    .starter-steps a:hover { border-color: var(--blue); color: var(--blue); }
+    .starter-steps li:first-child a { background: var(--blue-wash); border-color: var(--selection-line); color: var(--blue); }
+    .starter-steps span { display: block; color: var(--muted); font: 700 10px var(--mono); margin-bottom: 5px; }
+    .starter-next a { font-size: 13px; color: var(--blue); text-underline-offset: 3px; }
+    .library-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(125px, 1fr) minmax(130px, 1fr) auto; align-items: end; gap: 10px; }
+    .library-tools label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+    .library-tools input { min-width: 0; border: 1px solid var(--control-line); background: var(--paper); padding: 6px 8px; border-radius: 5px; }
+    .library-tools input, .library-tools select { width: 100%; min-height: 39px; }
+    .library-count { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+    #starter-path { scroll-margin-block-start: 80px; }
+    .library-group { margin: 23px 0; }
+    .library-group h2 { font: 500 29px/1.1 var(--serif); letter-spacing: -.045em; margin: 0 0 9px; }
+    .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .library-item { margin: 0; padding: 13px 15px; }
+    .library-item h3 { margin: 4px 0 5px; font-size: 17px; }
+    .library-item p { margin: 3px 0; font-size: 13px; }
+    .library-meta { color: var(--muted); font: 700 10px/1.35 var(--mono); letter-spacing: .045em; text-transform: uppercase; }
+    .library-links { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; margin-top: 8px; }
+    .library-links a, .library-item details a { font-size: 13px; font-weight: 650; color: var(--blue); text-underline-offset: 3px; }
+    .library-item details { margin-top: 8px; }
+    .library-item details ul { margin: 4px 0 0; padding-left: 17px; }
+    .library-tab { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+    .library-tab span { font: 700 11px/1.15 var(--mono); border: 1px solid var(--control-line); border-radius: 4px; padding: 4px; min-width: 32px; text-align: center; }
+    .library-tab .blow { background: var(--fill); color: white; border-color: var(--fill); }
+    .library-tab small { display: block; margin-top: 2px; font-size: 9px; }
+    @media (max-width: 700px) {
+      .starter-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .library-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .library-tools .library-search { grid-column: 1/-1; }
+    }
+    @media (max-width: 540px) { .library-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead" data-studio-header="library"></header>
+  <main class="layout full" id="main" tabindex="-1">
+    <header class="page-intro">
+      <h1>Song &amp; lesson library</h1>
+      <p>Find a lesson or song by title, skill or hole.</p>
+      <a class="library-jump" href="#starter-path">See the four-session starter path ↓</a>
+    </header>
+    <form class="content-panel library-tools" id="library-filters" aria-label="Filter the library">
+      <label class="library-search">Search <input id="library-search" type="search" placeholder="Try hole 4, draw, or Mary"></label>
+      <label>Show <select id="library-kind">
+        <option value="all">Lessons and songs</option><option value="lesson">Lessons</option><option value="song">Songs and pieces</option>
+      </select></label>
+      <label>Status <select id="library-status">
+        <option value="all">All statuses</option><option value="ready">Ready to play</option><option value="reference">Reference</option><option value="candidate">Candidate</option>
+      </select></label>
+      <button class="button" type="reset">Clear filters</button>
+    </form>
+    <p class="library-count" id="library-count" role="status"></p>
+    <div id="library-results"></div>
+    <section class="content-panel starter-path" id="starter-path" aria-labelledby="starter-title">
+      <h2 id="starter-title">Four sessions to a first tune</h2>
+      <ol class="starter-steps">
+        <li><a href="index.html#lesson/first-sound"><span>01 · HOLE 4</span>Your first clean note →</a></li>
+        <li><a href="index.html#lesson/same-hole"><span>02 · BLOW AND DRAW</span>Two sounds on hole 4 →</a></li>
+        <li><a href="index.html#lesson/one-hole-over"><span>03 · HOLES 4–5</span>One hole to the right →</a></li>
+        <li><a href="index.html#lesson/first-tune"><span>04 · FIRST FULL TUNE</span>Hot Cross Buns →</a></li>
+      </ol>
+      <p class="starter-next">Then try <a href="index.html#lesson/mary-phrases">Mary by phrase</a> and <a href="index.html#lesson/mary-steady">start to finish</a>, then <a href="index.html#lesson/scale">the middle octave</a>, <a href="index.html#lesson/twinkle-rhythm">Twinkle</a> and <a href="index.html#lesson/ode-to-joy">Ode to Joy</a>.</p>
+    </section>
+  </main>
+  <footer class="footer"><span>Harmonica Studio</span></footer>
+</body>
+</html>

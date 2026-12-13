@@ -1,0 +1,521 @@
+"use strict";
+
+const HarpAudioWorkshop = (() => {
+  const maxNotes = 500;
+  const maxDuration = 120.1;
+  const referenceTempo = 72;
+  const { blow, draw, noteName } = HarpCourse;
+  const straight = new Map();
+  const bends = new Map();
+
+  for (let i = 9; i >= 0; i--) {
+    straight.set(blow[i], { hole: i + 1, breath: "blow" });
+    if (i !== 1) straight.set(draw[i], { hole: i + 1, breath: "draw" });
+    const high = Math.max(blow[i], draw[i]);
+    const low = Math.min(blow[i], draw[i]);
+    const breath = high === blow[i] ? "blow" : "draw";
+    for (let midi = high - 1; midi > low; midi--) {
+      bends.set(midi, { hole: i + 1, breath, bend: high - midi });
+    }
+  }
+
+  function identify(midi) {
+    return straight.get(midi) || bends.get(midi);
+  }
+
+  function fits(notes, shift) {
+    return notes.reduce((count, note) => {
+      const match = identify(note.midi + shift);
+      if (!match) count.unavailable++;
+      else if (match.bend) count.bends++;
+      else count.straight++;
+      return count;
+    }, { straight: 0, bends: 0, unavailable: 0 });
+  }
+
+  function suggestShift(notes, includeBends) {
+    let best = 0;
+    let bestScore = -1;
+    const offsets = [0, ...Array.from({ length: 24 }, (_, i) => [i + 1, -i - 1]).flat()];
+    for (const shift of offsets) {
+      const count = fits(notes, shift);
+      const score = (includeBends ? count.straight + count.bends : count.straight) * 1000 + count.straight;
+      if (score > bestScore) {
+        best = shift;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
+  function validateClip(clip) {
+    if (!clip || typeof clip.id !== "string" || !/^clip-[a-f0-9-]{12,50}$/.test(clip.id)
+      || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 80
+      || !Number.isFinite(clip.duration) || clip.duration <= 0 || clip.duration > maxDuration
+      || !Number.isInteger(clip.shift) || Math.abs(clip.shift) > 24
+      || typeof clip.includeBends !== "boolean" || typeof clip.keepRests !== "boolean"
+      || !Array.isArray(clip.notes) || clip.notes.length === 0 || clip.notes.length > maxNotes) {
+      throw new Error("Unrecognized audio study");
+    }
+    let previousEnd = 0;
+    let mapped = 0;
+    const notes = clip.notes.map((note) => {
+      if (!note || !Number.isInteger(note.midi) || note.midi < 0 || note.midi > 127
+        || !Number.isFinite(note.start) || !Number.isFinite(note.end)
+        || note.start < 0 || note.start < previousEnd - 0.001 || note.end - note.start < 0.015
+        || note.end > clip.duration + 0.001 || !Number.isFinite(note.confidence)
+        || note.confidence < 0 || note.confidence > 1) throw new Error("Check note times and make sure they do not overlap.");
+      previousEnd = note.end;
+      const match = identify(note.midi + clip.shift);
+      if (match && (!match.bend || clip.includeBends)) mapped++;
+      return { midi: note.midi, start: note.start, end: note.end, confidence: note.confidence };
+    });
+    if (mapped === 0) throw new Error("There are no playable notes at this pitch. Try Best fit or adjust the notes.");
+    if (!clip.keepRests && mapped < notes.length) throw new Error("Resolve unavailable notes or keep them as rests.");
+    return {
+      id: clip.id, title: clip.title.trim(), duration: clip.duration, shift: clip.shift,
+      includeBends: clip.includeBends, keepRests: clip.keepRests, notes
+    };
+  }
+
+  function toSong(clip) {
+    let time = clip.notes[0].start;
+    const rows = clip.notes.map((note) => {
+      const match = identify(note.midi + clip.shift);
+      const events = [];
+      if (note.start - time >= 0.045) events.push({ midi: null, beats: (note.start - time) * referenceTempo / 60 });
+      const beats = (note.end - Math.max(time, note.start)) * referenceTempo / 60;
+      const usePitch = match && (!match.bend || clip.includeBends);
+      events.push(usePitch ? { ...match, midi: note.midi + clip.shift, beats } : { midi: null, beats });
+      time = note.end;
+      return events;
+    });
+    const phrases = [];
+    for (let i = 0; i < rows.length; i += 12) {
+      phrases.push({ title: "Phrase " + (phrases.length + 1), events: rows.slice(i, i + 12).flat() });
+    }
+    const holes = phrases.flatMap((phrase) => phrase.events).filter((note) => note.hole).map((note) => note.hole);
+    const low = Math.min(...holes);
+    const high = Math.max(...holes);
+    const shiftLabel = clip.shift === 0 ? "Source pitch" : `Transposed ${clip.shift > 0 ? "+" : ""}${clip.shift} semitones`;
+    return {
+      id: clip.id, title: clip.title, origin: "Local audio study", category: "Imported",
+      range: low === high ? String(low) : `${low}–${high}`,
+      description: shiftLabel + " · " + clip.notes.length + " reviewed notes",
+      bpm: referenceTempo, phrases, refs: [],
+    };
+  }
+
+  function sampleFile() {
+    const rate = 16000;
+    const melody = [78, 80, 82, 80, 78];
+    const count = Math.round(rate * 0.76);
+    const length = count * melody.length;
+    const bytes = new ArrayBuffer(44 + length * 2);
+    const header = new DataView(bytes);
+    const mark = (at, text) => [...text].forEach((value, i) => header.setUint8(at + i, value.charCodeAt(0)));
+    mark(0, "RIFF");
+    header.setUint32(4, bytes.byteLength - 8, true);
+    mark(8, "WAVE");
+    mark(12, "fmt ");
+    header.setUint32(16, 16, true);
+    header.setUint16(20, 1, true);
+    header.setUint16(22, 1, true);
+    header.setUint32(24, rate, true);
+    header.setUint32(28, rate * 2, true);
+    header.setUint16(32, 2, true);
+    header.setUint16(34, 16, true);
+    mark(36, "data");
+    header.setUint32(40, length * 2, true);
+    melody.forEach((midi, step) => {
+      const hz = 440 * 2 ** ((midi - 69) / 12);
+      for (let i = 0; i < count; i++) {
+        const time = i / rate;
+        const volume = Math.max(0, Math.min(1, time / 0.04, (0.57 - time) / 0.04)) * 0.36;
+        const angle = 2 * Math.PI * hz * time;
+        const waveform = Math.sin(angle) + 0.26 * Math.sin(angle * 2);
+        header.setInt16(44 + (step * count + i) * 2, waveform * volume * 32767, true);
+      }
+    });
+    return new File([bytes], "Sample melody.wav", { type: "audio/wav" });
+  }
+
+  function render(container, { clip, onSave, onPreview }) {
+    const active = clip ? { ...clip, notes: clip.notes.map((note) => ({ ...note })) } : null;
+    let draft = active;
+    let running = null;
+    let sourceUrl = null;
+    let playbackFrame = 0;
+    let currentSourceRow = null;
+    container.innerHTML = `
+      <header class="page-intro"><h1>Audio to tab</h1>
+        <p>Find the notes in a recording, then see where they fit on your F♯ harp.</p></header>
+      <section class="content-panel import-start" aria-labelledby="audio-source-title">
+        <h2 id="audio-source-title">Choose a recording</h2>
+        <p>Use a clear single melody, such as a whistle or solo instrument. Accompaniment can confuse detection. MP3 or WAV · up to 2 minutes and 20 MB.</p>
+        <div class="form-actions">
+          <button type="button" class="button primary" id="choose-audio">Choose audio</button>
+          <button type="button" class="button" id="sample-audio">Try a sample</button>
+          <button type="button" class="button" id="cancel-analysis" hidden>Cancel analysis</button>
+          <input type="file" id="audio-file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" hidden>
+        </div>
+        <progress id="audio-progress" value="0" max="1" aria-label="Audio analysis progress" hidden></progress>
+        <p class="message" id="analysis-status" role="status"></p>
+        <div id="audio-source" hidden><label for="source-player">Original recording</label><audio id="source-player" controls preload="metadata"></audio></div>
+      </section>
+      <section class="content-panel import-editor" id="import-editor" aria-labelledby="review-audio-title" hidden>
+        <div class="import-head">
+          <div><h2 id="review-audio-title">Review detected notes</h2><p>Adjust a pitch or time before saving. Tap a pitch to hear it.</p></div>
+          <button class="button primary" type="button" id="save-study">Save to songbook</button>
+        </div>
+        <div class="import-options">
+          <label class="import-title">Study title <input id="study-name" maxlength="80" autocomplete="off"></label>
+          <label>Transpose <select id="shift"></select></label>
+          <button type="button" class="button" id="best-fit">Best fit</button>
+        </div>
+        <div class="import-options">
+          <label class="check-line"><input id="include-bends" type="checkbox"> Include standard bends</label>
+          <label class="check-line"><input id="keep-rests" type="checkbox"> Keep unavailable notes as rests</label>
+        </div>
+        <div class="import-head fit-row">
+          <div class="fit-summary" id="fit-summary" aria-live="polite"></div>
+          <button type="button" class="button" id="add-note">Add note</button>
+        </div>
+        <p class="message" id="fit-outcome"></p>
+        <p class="message" id="save-study-status" role="status"></p>
+        <p class="message" id="source-note-position" hidden></p>
+        <div class="audio-list" tabindex="0" aria-label="Detected notes" id="audio-note-list">
+          <table><thead><tr><th scope="col">Pitch</th><th scope="col">Start (s)</th><th scope="col">End (s)</th><th scope="col">F♯ tab</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
+          <tbody id="audio-notes"></tbody></table>
+        </div>
+        <p class="message">Saved songs contain pitches and timing. Your audio stays on this device.</p>
+      </section>`;
+    const el = (id) => container.querySelector("#" + id);
+    const player = el("source-player");
+    const source = el("audio-source");
+    const sourcePosition = el("source-note-position");
+    const noteRows = el("audio-notes");
+    const status = (message) => { el("analysis-status").textContent = message; };
+    const feedback = (message) => { el("save-study-status").textContent = message; };
+    el("shift").innerHTML = Array.from({ length: 49 }, (_, i) => i - 24)
+      .map((shift) => `<option value="${shift}">${shift > 0 ? "+" : ""}${shift} semitones</option>`).join("");
+
+    function sourceReady() {
+      return Boolean(sourceUrl) && !player.error && player.readyState >= HTMLMediaElement.HAVE_METADATA
+        && Number.isFinite(player.duration) && player.duration > 0;
+    }
+
+    function canSeekTo(note) {
+      return sourceReady() && Number.isFinite(note.start) && note.start >= 0 && note.start < player.duration;
+    }
+
+    function updateSourcePosition() {
+      const ready = sourceReady();
+      const position = ready ? player.currentTime : NaN;
+      const index = ready ? draft.notes.findIndex((note) => position >= note.start && position < note.end) : -1;
+      const row = index < 0 ? null : noteRows.children[index];
+      if (row !== currentSourceRow) {
+        currentSourceRow?.removeAttribute("aria-current");
+        row?.setAttribute("aria-current", "true");
+        currentSourceRow = row;
+      }
+
+      sourcePosition.hidden = !sourceUrl;
+      const message = !sourceUrl ? "" : player.error ? "The original recording is unavailable."
+        : !ready ? "Waiting for the original recording…"
+        : index < 0 ? "Original recording · No detected note at this position"
+        : `Original recording · Note ${index + 1}, ${noteName(draft.notes[index].midi)}`;
+      if (sourcePosition.textContent !== message) sourcePosition.textContent = message;
+    }
+
+    function refreshSourceControls() {
+      noteRows.querySelectorAll('[data-edit="seek-source"]').forEach((button, index) => {
+        button.hidden = !sourceUrl;
+        button.disabled = !canSeekTo(draft.notes[index]);
+      });
+      updateSourcePosition();
+    }
+
+    function followSource() {
+      playbackFrame = 0;
+      updateSourcePosition();
+      if (sourceUrl && !player.paused && !player.ended) {
+        playbackFrame = requestAnimationFrame(followSource);
+      }
+    }
+
+    function stopFollowingSource() {
+      if (playbackFrame) cancelAnimationFrame(playbackFrame);
+      playbackFrame = 0;
+      updateSourcePosition();
+    }
+
+    player.addEventListener("play", () => { if (!playbackFrame) followSource(); });
+    player.addEventListener("pause", stopFollowingSource);
+    player.addEventListener("ended", stopFollowingSource);
+    player.addEventListener("timeupdate", updateSourcePosition);
+    player.addEventListener("seeking", updateSourcePosition);
+    player.addEventListener("seeked", updateSourcePosition);
+    player.addEventListener("loadedmetadata", refreshSourceControls);
+    player.addEventListener("durationchange", refreshSourceControls);
+    player.addEventListener("error", refreshSourceControls);
+
+    function drawNotes() {
+      noteRows.innerHTML = draft.notes.map((note, index) => {
+        const num = index + 1;
+        return `<tr data-row="${index}">
+          <td><div class="pitch-controls">
+            <button type="button" data-edit="down" aria-label="Lower note ${num} by one semitone">−</button>
+            <button type="button" data-edit="preview"></button>
+            <button type="button" data-edit="up" aria-label="Raise note ${num} by one semitone">+</button>
+          </div><span class="pitch-warning"></span></td>
+          <td><input type="number" step="0.001" min="0" max="${draft.duration}" aria-label="Start time for note ${num}" data-time="start" value="${note.start.toFixed(3)}">
+            <button type="button" class="button source-seek" data-edit="seek-source" aria-label="Jump to note ${num} in the original recording" hidden>Jump</button>
+          </td>
+          <td><input type="number" step="0.001" min="0" max="${draft.duration}" aria-label="End time for note ${num}" data-time="end" value="${note.end.toFixed(3)}"></td>
+          <td><span class="mapped-note"></span><span class="fit-note-outcome"></span></td>
+          <td><button class="text-button remove-note" type="button" data-edit="remove" aria-label="Remove note ${num}">×</button></td>
+        </tr>`;
+      }).join("");
+      refreshFit();
+      refreshSourceControls();
+    }
+
+    function refreshFit() {
+      const counts = fits(draft.notes, draft.shift);
+      const playable = counts.straight + (draft.includeBends ? counts.bends : 0);
+      const blocked = draft.notes.length - playable;
+      el("fit-summary").innerHTML = `<span><b>${playable}</b> playable now</span>
+        <span><b>${counts.straight}</b> straight</span><span><b>${counts.bends}</b> need bends</span>
+        <span><b>${counts.unavailable}</b> outside this tab map</span>`;
+      el("fit-outcome").textContent = !draft.notes.length || !blocked ? ""
+        : !playable ? "Try Best fit or edit the pitches. A study needs at least one playable note."
+        : draft.keepRests ? `${blocked} ${blocked === 1 ? "note becomes a rest" : "notes become rests"} when you save.`
+        : `${blocked} ${blocked === 1 ? "note needs a change" : "notes need changes"} before you can save.`;
+      el("audio-notes").querySelectorAll("[data-row]").forEach((row, i) => {
+        const note = draft.notes[i];
+        const match = identify(note.midi + draft.shift);
+        const pitchButton = row.querySelector('[data-edit="preview"]');
+        pitchButton.textContent = noteName(note.midi);
+        pitchButton.setAttribute("aria-label", `Hear note ${i + 1}, ${noteName(note.midi)}`);
+        row.querySelector(".pitch-warning").textContent = note.confidence < 0.9 ? "Check pitch" : "";
+        const mapped = row.querySelector(".mapped-note");
+        const direction = match?.breath === "blow" ? "↑" : "↓";
+        mapped.className = "mapped-note" + (match ? " " + match.breath : "");
+        mapped.textContent = !match ? "Unavailable"
+          : `${match.hole}${direction}${"′".repeat(match.bend || 0)} · ${noteName(note.midi + draft.shift)}`;
+        mapped.title = match?.bend ? `Bend ${match.bend} semitone${match.bend === 1 ? "" : "s"}` : "";
+        const needsBend = match?.bend && !draft.includeBends;
+        row.querySelector(".fit-note-outcome").textContent = !match || needsBend
+          ? draft.keepRests && playable ? "Rest on save" : needsBend ? "Bends off" : ""
+          : "";
+      });
+      const empty = draft.notes.length === 0;
+      el("save-study").disabled = empty || !playable || (blocked > 0 && !draft.keepRests);
+      el("best-fit").disabled = empty;
+    }
+
+    function showEditor() {
+      el("study-name").value = draft.title;
+      el("shift").value = String(draft.shift);
+      el("include-bends").checked = draft.includeBends;
+      el("keep-rests").checked = draft.keepRests;
+      el("import-editor").hidden = false;
+      feedback("");
+      drawNotes();
+    }
+
+    function setBusy(busy) {
+      el("choose-audio").disabled = busy;
+      el("sample-audio").disabled = busy;
+      el("cancel-analysis").hidden = !busy;
+      el("audio-progress").hidden = !busy;
+      el("import-editor").inert = busy;
+    }
+
+    function clearSource() {
+      if (!sourceUrl) return;
+      const url = sourceUrl;
+      sourceUrl = null;
+      stopFollowingSource();
+      player.pause();
+      player.removeAttribute("src");
+      player.load();
+      source.hidden = true;
+      refreshSourceControls();
+      URL.revokeObjectURL(url);
+    }
+
+    async function analyze(file) {
+      if (running) return;
+      if (sourceUrl) player.pause();
+      const request = new AbortController();
+      running = request;
+      setBusy(true);
+      el("audio-progress").value = 0;
+      status("Analyzing the melody…");
+      try {
+        const result = await HarpAudioAnalysis.analyzeFile(file, {
+          signal: request.signal, onProgress: (progress) => {
+            if (running === request) el("audio-progress").value = progress;
+          }
+        });
+        if (request.signal.aborted || running !== request) return;
+        if (result.notes.length === 0) {
+          status("No stable notes found. Try a clearer clip with one instrument.");
+          return;
+        }
+        if (result.notes.length > maxNotes) {
+          status("This recording has too many detected notes for one study. Try a shorter excerpt.");
+          return;
+        }
+        const replacement = {
+          id: "clip-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+          title: file.name.replace(/\.[^.]+$/, "").slice(0, 80).trim() || "Audio study",
+          duration: result.duration, notes: result.notes, shift: 0, includeBends: false, keepRests: false
+        };
+        const replacementUrl = URL.createObjectURL(file);
+        clearSource();
+        draft = replacement;
+        sourceUrl = replacementUrl;
+        player.src = sourceUrl;
+        source.hidden = false;
+        status(`${draft.notes.length} ${draft.notes.length === 1 ? "note" : "notes"} detected. Review the pitches before saving.`);
+        showEditor();
+      } catch (error) {
+        if (running !== request) return;
+        status(error.name === "AbortError" ? "Analysis canceled." : (error.message || "Could not read this recording."));
+      } finally {
+        if (running === request) {
+          setBusy(false);
+          running = null;
+        }
+      }
+    }
+
+    function readControls() {
+      draft.title = el("study-name").value.trim();
+      draft.shift = Number(el("shift").value);
+      draft.includeBends = el("include-bends").checked;
+      draft.keepRests = el("keep-rests").checked;
+    }
+
+    function addNote() {
+      if (draft.notes.length >= maxNotes) {
+        feedback("This study has reached the note limit.");
+        return;
+      }
+      let gap = { start: 0, end: 0, index: 0 };
+      let previousEnd = 0;
+      for (let index = 0; index <= draft.notes.length; index++) {
+        const note = draft.notes[index];
+        const gapEnd = note?.start ?? draft.duration;
+        if (!Number.isFinite(gapEnd) || gapEnd < previousEnd - 0.001
+          || (note && (!Number.isFinite(note.end) || note.end <= note.start))) {
+          feedback("Fix the existing note times before adding another note.");
+          return;
+        }
+        if (gapEnd - previousEnd > gap.end - gap.start) gap = { start: previousEnd, end: gapEnd, index };
+        if (note) previousEnd = note.end;
+      }
+      if (gap.end - gap.start < 0.03) {
+        feedback("Shorten an existing note to make room for a new one.");
+        return;
+      }
+      const neighbor = draft.notes[gap.index - 1] || draft.notes[gap.index];
+      draft.notes.splice(gap.index, 0, { midi: neighbor?.midi ?? 78, start: gap.start,
+        end: Math.min(gap.end, gap.start + 0.5), confidence: 1 });
+      drawNotes();
+      el("audio-notes").children[gap.index].querySelector('[data-edit="preview"]').focus();
+      feedback("Added a note in the largest gap. Adjust its pitch or times as needed.");
+    }
+
+    el("add-note").addEventListener("click", addNote);
+    el("choose-audio").addEventListener("click", () => el("audio-file").click());
+    el("sample-audio").addEventListener("click", () => analyze(sampleFile()));
+    el("cancel-analysis").addEventListener("click", () => running?.abort());
+    el("audio-file").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (file) analyze(file);
+    });
+    el("import-editor").addEventListener("change", (event) => {
+      const time = event.target.dataset.time;
+      if (time) {
+        const row = Number(event.target.closest("[data-row]").dataset.row);
+        draft.notes[row][time] = event.target.valueAsNumber;
+        refreshSourceControls();
+      } else {
+        readControls();
+        refreshFit();
+      }
+      feedback("");
+    });
+    noteRows.addEventListener("click", (event) => {
+      const action = event.target.closest("[data-edit]")?.dataset.edit;
+      if (!action) return;
+      const i = Number(event.target.closest("[data-row]").dataset.row);
+      const note = draft.notes[i];
+      if (action === "remove") {
+        draft.notes.splice(i, 1);
+        drawNotes();
+        const focusRow = el("audio-notes").children[Math.min(i, draft.notes.length - 1)];
+        (focusRow?.querySelector('[data-edit="remove"]') || el("study-name")).focus();
+      } else if (action === "preview") {
+        onPreview(note.midi);
+      } else if (action === "seek-source") {
+        if (!canSeekTo(note)) return;
+        try {
+          player.currentTime = note.start;
+          updateSourcePosition();
+          feedback("");
+        } catch {
+          feedback("The original recording could not jump to this note.");
+        }
+        return;
+      } else {
+        note.midi = Math.max(0, Math.min(127, note.midi + (action === "up" ? 1 : -1)));
+        note.confidence = 1;
+        refreshFit();
+        updateSourcePosition();
+      }
+      feedback("");
+    });
+    el("best-fit").addEventListener("click", () => {
+      readControls();
+      draft.shift = suggestShift(draft.notes, draft.includeBends);
+      el("shift").value = String(draft.shift);
+      refreshFit();
+      const { straight, bends } = fits(draft.notes, draft.shift);
+      const playable = straight + (draft.includeBends ? bends : 0);
+      if (playable === 0) {
+        feedback("No playable notes within 24 semitones with these bend settings. Review the detected pitches or try a different clip.");
+        return;
+      }
+      feedback(draft.shift ? "Applied the shift with the most playable notes." : "The source pitch fits best.");
+    });
+    el("save-study").addEventListener("click", () => {
+      readControls();
+      if (!draft.title) {
+        feedback("Give the study a title.");
+        el("study-name").focus();
+        return;
+      }
+      try {
+        if (!onSave(validateClip(draft))) feedback("Saved for this tab. Export a backup from the practice log before closing.");
+      } catch (error) {
+        feedback(error.message);
+      }
+    });
+    if (draft) showEditor();
+
+    return () => {
+      const request = running;
+      running = null;
+      request?.abort();
+      clearSource();
+    };
+  }
+
+  return { render, validateClip, toSong, identify, fits, suggestShift };
+})();

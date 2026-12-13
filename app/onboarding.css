@@ -1,0 +1,73 @@
+.onboarding-launcher {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 38px;
+  padding: 6px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--blue);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.onboarding-launcher strong { text-decoration: underline; text-underline-offset: 3px; }
+.onboarding-launcher:hover { border-color: var(--blue); }
+.onboarding-launcher span { color: var(--muted); }
+@media (min-width: 1000px) {
+  .onboarding-launcher { display: grid; justify-items: start; gap: 2px; padding: 7px 10px; margin: 0; }
+}
+.onboarding-page { max-width: 760px; margin-inline: auto; }
+.onboarding-heading .button { margin-top: 12px; }
+
+.onboarding-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.onboarding-progress span,
+.onboarding-storage { color: var(--muted); font-size: 13px; }
+
+.onboarding-progress progress {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 7px;
+  accent-color: var(--blue);
+}
+
+.onboarding-items { list-style: none; margin: 0; padding: 0; }
+.onboarding-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding-block: 10px;
+}
+.onboarding-item + .onboarding-item { border-top: 1px solid var(--line); }
+.onboarding-item > div:first-child { flex: 1 1 250px; min-width: 0; }
+.onboarding-item h3 { display: inline; margin: 0 7px 0 0; font-size: 16px; }
+.onboarding-item p { margin: 4px 0 0; font-size: 14px; }
+.onboarding-item .onboarding-status {
+  display: inline-block;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+}
+.onboarding-item .onboarding-done { border-color: var(--green); color: var(--green); }
+
+.onboarding-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.onboarding-actions .button { white-space: normal; text-align: center; }
+.onboarding-more summary { cursor: pointer; font-weight: 650; }
+.onboarding-more .onboarding-items { margin-top: 5px; }

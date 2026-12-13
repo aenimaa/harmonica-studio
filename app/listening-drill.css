@@ -1,0 +1,71 @@
+.listening-drill {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.listening-drill summary {
+  width: fit-content;
+  max-width: 100%;
+  padding: 9px 0;
+  font-weight: 650;
+}
+
+.listening-drill-body {
+  display: grid;
+  gap: 7px;
+  padding-bottom: 5px;
+}
+
+.listening-drill-body p { margin: 0; }
+.listening-drill-status:empty { position: absolute; }
+
+.listening-drill-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.listening-drill-actions button { min-height: 44px; }
+.listening-drill-status { color: var(--muted); }
+
+.listening-drill-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(152px, 100%), 1fr));
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.listening-drill-examples figure {
+  margin: 0;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.listening-drill-examples figcaption span {
+  display: block;
+  color: var(--muted);
+}
+
+.listening-drill-holes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 29px));
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.listening-drill-holes span {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  text-align: center;
+}
+
+.listening-drill-holes .sounding {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: white;
+}

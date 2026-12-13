@@ -1,0 +1,145 @@
+.tip .lesson-cue {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin: 8px 0 0;
+  padding: 8px;
+}
+
+.lesson-cue-visual {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.lesson-cue-tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--ink);
+  padding: 0 4px;
+  font: 700 12px var(--mono);
+  white-space: nowrap;
+}
+
+.lesson-cue-tile.lesson-cue-blow {
+  background: var(--fill);
+  border-color: var(--fill);
+  color: white;
+}
+
+.lesson-cue-tile.lesson-cue-draw {
+  background: var(--panel);
+  border-color: var(--muted);
+}
+
+.lesson-cue-tile.lesson-cue-rest {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.lesson-cue-tile.lesson-cue-landmark {
+  background: var(--blue-wash);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.lesson-cue-tile.lesson-cue-neighbor {
+  background: transparent;
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.lesson-cue-tile.lesson-cue-arrow {
+  min-width: 0;
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0;
+  font-size: 15px;
+}
+
+.lesson-cue-count {
+  align-self: end;
+  padding: 0 0 2px 2px;
+  font-size: 9px;
+}
+
+.lesson-cue-hold {
+  width: fit-content;
+  max-width: 100%;
+  gap: 0;
+  background: var(--fill);
+  border: 1px solid var(--fill);
+  border-radius: 5px;
+}
+
+.lesson-cue-hold .lesson-cue-beat {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: white;
+}
+
+.lesson-cue-hold .lesson-cue-beat + .lesson-cue-beat {
+  border-inline-start: 1px solid var(--steel);
+}
+
+.lesson-cue-grip {
+  display: grid;
+  grid-template-areas: "index ." "harp harp" "thumb .";
+  grid-template-columns: auto minmax(0, 1fr);
+  width: min(100%, 144px);
+}
+
+.lesson-cue-finger {
+  justify-self: start;
+  background: var(--blue-wash);
+  border: 1px solid var(--steel);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 0 7px;
+  font: 650 11px/1.5 var(--sans);
+}
+
+.lesson-cue-index { grid-area: index; margin-bottom: -2px; }
+.lesson-cue-thumb { grid-area: thumb; margin-top: -2px; }
+
+.lesson-cue-instrument {
+  grid-area: harp;
+  display: flex;
+  justify-content: space-between;
+  background: var(--steel);
+  border: 1px solid var(--muted);
+  border-bottom-width: 3px;
+  border-radius: 5px;
+  color: #202638;
+  font: 700 10px/1.4 var(--mono);
+  padding: 1px 6px;
+}
+
+.lesson-cue-caption {
+  margin-top: 5px;
+  color: var(--muted);
+  font: 12px/1.35 var(--sans);
+}
+
+.retry-cue-option { display: grid; gap: 4px; margin-block: 8px; color: var(--muted); font-size: 12px; font-weight: 650; }
+.retry-cue-option select { width: 100%; }
+
+.move-example { display: grid; grid-template-columns: 156px minmax(0, 1fr); align-items: center; gap: 8px 18px; margin: 0 0 12px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; }
+.move-example h3 { grid-column: 1 / -1; margin: 0; font-size: 15px; }
+.move-example-picture { display: grid; justify-items: center; gap: 4px; background: var(--paper); border-radius: 6px; padding: 6px; }
+.move-example-lips, .move-example-direction { color: var(--muted); font: 650 11px/1.3 var(--sans); }
+.move-example-lips { display: grid; justify-items: center; gap: 3px; }
+.move-example-lips::after { content: ""; height: 7px; border-left: 2px solid var(--ink); }
+.move-example-holes { display: grid; grid-template-columns: repeat(3, 32px); gap: 3px; }
+.move-example-caption { margin: 0 0 6px; color: var(--ink); font-size: 13px; }
+.move-example-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 500px) { .move-example { grid-template-columns: 1fr; } }

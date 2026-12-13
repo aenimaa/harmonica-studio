@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d34">
+  <meta name="description" content="Visual harmonica practice for a 10-hole F♯ Hohner Marine Band Crossover.">
+  <title>Harmonica Studio</title>
+  <script src="app/shell.js"></script>
+  <link rel="stylesheet" href="app/studio.css">
+  <link rel="stylesheet" href="app/lesson-cues.css">
+  <link rel="stylesheet" href="app/onboarding.css">
+  <link rel="stylesheet" href="app/audio-workshop-sync.css">
+  <link rel="stylesheet" href="app/listening-drill.css">
+  <link rel="stylesheet" href="app/songbook.css">
+  <script defer src="app/expanded-curriculum.js"></script>
+  <script defer src="app/curriculum.js"></script>
+  <script defer src="app/playback.js"></script>
+  <script defer src="app/lesson-cues.js"></script>
+  <script defer src="app/audio-analysis.js"></script>
+  <script defer src="app/audio-workshop.js"></script>
+  <script defer src="app/onboarding.js"></script>
+  <script defer src="app/listening-drill.js"></script>
+  <script defer src="app/songbook.js"></script>
+  <script defer src="app/studio.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead" data-studio-header="app"></header>
+
+  <div class="layout" id="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Practice sessions"></aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+
+  <footer class="footer">
+    <span>Harmonica Studio</span>
+  </footer>
+
+  <template id="practice-template">
+    <section class="lesson-heading">
+      <div class="lesson-meta" id="lesson-meta"></div>
+      <h1 id="lesson-title"></h1>
+      <p class="lesson-goal" id="lesson-goal"></p>
+      <div id="onboarding-launcher" hidden></div>
+    </section>
+    <div id="steps" class="steps" aria-label="Lesson steps"></div>
+    <section class="prompt" id="prompt">
+      <div><h2 id="step-title" class="sr-only"></h2><p id="step-cue"></p></div>
+      <details class="tip" id="tip">
+        <summary>Need a cue?</summary>
+        <label id="retry-cue-label" class="retry-cue-option">What are you hearing?
+          <select id="retry-cue">
+            <option value="">Lesson cue</option>
+            <option value="airy">Airy note</option>
+            <option value="neighbors">Two holes sounding</option>
+            <option value="draw">Weak draw</option>
+          </select>
+        </label>
+        <p id="step-tip" aria-live="polite"></p>
+        <div id="tip-visual"></div>
+      </details>
+    </section>
+    <div id="listening-drill" hidden></div>
+    <section class="move-example" id="move-example" aria-labelledby="move-example-title" hidden></section>
+    <section class="content-panel phrase-guide" id="phrase-guide" aria-labelledby="phrase-guide-title" hidden>
+      <h2 id="phrase-guide-title">Learn the opening</h2>
+      <p id="phrase-guide-tip" role="status"></p>
+      <div class="form-actions" id="phrase-guide-actions" role="group" aria-label="Opening phrase practice">
+        <button class="button toggle" type="button" data-guide="hear">Hear the model</button>
+        <button class="button toggle" type="button" data-guide="try">Try with cues</button>
+        <button class="button toggle" type="button" data-guide="memory">Try from memory</button>
+      </div>
+      <button class="button" type="button" data-guide="try" id="phrase-guide-reveal" hidden>Reveal the tab</button>
+    </section>
+    <section class="bench" id="practice-bench" aria-label="Interactive harmonica">
+      <div class="bench-header">
+        <div><span class="section-label" id="cue-label">CURRENT NOTE</span><div class="cue" id="cue"></div></div>
+        <div class="next-note" id="next-note"></div>
+      </div>
+      <div id="harp"></div>
+      <p id="manual-note-status" class="sr-only" role="status"></p>
+      <div class="bench-footer">
+        <div class="legend"><span><i class="legend-icon blow">↑</i> Blow · out</span><span><i class="legend-icon draw">↓</i> Draw · in</span></div>
+        <button id="pitch-toggle" type="button" class="text-button">Show note map</button>
+      </div>
+    </section>
+    <section class="player" id="practice-player" aria-labelledby="lane-title">
+      <div class="player-heading">
+        <div><h2 id="lane-title">Play along</h2><p id="lane-hint">Tap a note to hear it.</p></div>
+        <label id="phrase-control" class="phrase-control">Phrase<select id="phrase"></select></label>
+      </div>
+      <div class="transport">
+        <button id="play" class="button primary play" type="button"><span class="play-icon" aria-hidden="true">▶</span> Play</button>
+        <div class="steppers">
+          <button id="restart" class="button icon-button" type="button" aria-label="Restart phrase" title="Restart phrase">↤</button>
+          <button id="previous-note" class="button icon-button" type="button" aria-label="Previous note" title="Previous note">‹</button>
+          <button id="next-note-button" class="button icon-button" type="button" aria-label="Next note" title="Next note">›</button>
+        </div>
+        <label class="tempo">Tempo <select id="tempo"></select></label>
+        <div class="toggles">
+          <button id="loop" class="button toggle" type="button" aria-pressed="false">↻ <span>Loop</span></button>
+          <button id="sound" class="button toggle" type="button" aria-pressed="true"><span>Sound on</span></button>
+        </div>
+      </div>
+      <p class="message" id="range-cue" role="status" hidden></p>
+      <div class="practice-tools-row" id="range-choice" hidden>
+        <button class="button" type="button" id="range-apply" disabled>Apply loop</button>
+        <button class="button" type="button" id="range-cancel">Cancel selection</button>
+      </div>
+      <div id="lane" class="lane" aria-label="Note sequence"></div>
+      <details class="practice-tools" id="practice-tools">
+        <summary>Practice tools</summary>
+        <div class="practice-tools-row"><label class="tempo">Count-in <select id="count-in">
+          <option value="off">Off</option>
+          <option value="visual">Visual · 4 beats</option>
+          <option value="sound">Sound and visual · 4 beats</option>
+        </select></label>
+          <button type="button" class="button" id="range-start">Loop a range</button>
+          <button type="button" class="button" id="range-clear" hidden>Full phrase</button>
+        </div>
+        <div class="practice-tools-row" id="tempo-setup">
+          <label class="tempo">Target BPM <input type="number" id="tempo-target" min="40" max="200" step="1"></label>
+          <button type="button" class="button" id="tempo-start">Start tempo steps</button>
+        </div>
+        <div id="tempo-guide" hidden>
+          <p id="tempo-guide-status" class="message" role="status"></p>
+          <div class="practice-tools-row">
+            <button type="button" class="button" id="tempo-clean" hidden>Clean repeat</button>
+            <button type="button" class="button" id="tempo-retry" hidden>Try again</button>
+            <button type="button" class="button" id="tempo-keep" hidden>Keep this tempo</button>
+            <button type="button" class="button" id="tempo-increase" hidden></button>
+            <button type="button" class="button" id="tempo-cancel">Stop tempo steps</button>
+          </div>
+        </div>
+      </details>
+      <p id="playback-message" class="message" aria-live="polite"></p>
+    </section>
+    <div id="lesson-action" class="lesson-action"></div>
+    <details class="resource-panel" id="reference-panel">
+      <summary>Lesson references</summary>
+      <p>Some demos use a C harmonica. Follow the same hole numbers and use this app for F♯ playback.</p>
+      <ul id="references"></ul>
+    </details>
+  </template>
+</body>
+</html>

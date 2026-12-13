@@ -1,0 +1,59 @@
+.songbook-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.songbook-search {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.songbook-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 39px;
+  padding: 7px 10px;
+  border: 1px solid var(--control-line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.songbook-views,
+.songbook-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.songbook-card-actions {
+  margin-top: auto;
+}
+
+.song-card .songbook-card-actions .button {
+  margin-top: 0;
+}
+
+.song-card :is(h2, p) {
+  overflow-wrap: anywhere;
+}
+
+.songbook-status:empty {
+  margin: 0;
+}
+
+.songbook-empty {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+@media (max-width: 560px) {
+  .songbook-controls {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+}
