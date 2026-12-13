@@ -220,6 +220,10 @@ select { border: 1px solid var(--control-line); background: var(--paper); border
 .foundation-group.rest .foundation-count { border-style: dashed; color: var(--muted); }
 .foundation-count[aria-current] { outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 530px) { .foundation-drill { grid-template-columns: 1fr; } }
+@media (max-width: 380px) {
+  #foundation-beats { gap: 4px; }
+  .foundation-label { font-size: 11px; white-space: nowrap; }
+}
 .offline-card { max-width: 650px; }
 .offline-status[data-ready="true"] { color: var(--green); }
 .offline-card > button { margin: 6px 0; }

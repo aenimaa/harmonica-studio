@@ -132,7 +132,15 @@ const HarpCourse = (() => {
       check: check(3, 5, "Try five 4 blow → 5 blow → 4 blow patterns. Count clean returns to 4."),
       refs: [references.single, references.buns],
       steps: [
-        step("Find 4 by feel", "Match the first model sound with a soft blow on 4.", "Check the number once, then look away and try again.", phrase("Home on 4", "4:2 r 4:2")),
+        {
+          ...step("Find 4 by feel", "Match the first model sound with a soft blow on 4.",
+            "Check the number once, then look away and try again.", phrase("Home on 4", "4:2 r 4:2")),
+          drill: {
+            title: "Warm up on holes 4 and 5",
+            cue: "Hold 4 blow, pause, then draw on 4. During the next rest, slide the harp left for 5 blow. Return to 4 during the final rest.",
+            phrase: phrase("Hold, switch, and slide", "4:3 r -4:2 r 5:2 r:2")
+          }
+        },
         {
           ...step("Move one space", "Keep your lips still and slide the harp left to reach 5. Then return to 4.",
             "Pause your breath while the harp slides. Use the stamped numbers to check where you land.", phrase("4 · 5 · 4", "4:2 5:2 4:2 r:2")),
