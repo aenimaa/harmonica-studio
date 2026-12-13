@@ -94,7 +94,15 @@ const HarpCourse = (() => {
       refs: [references.single, references.gentle],
       steps: [
         step("Hold the harp", "Numbers up. Put hole 1 on your left, then find the stamped 4.", "Hold it with a relaxed thumb and index finger. Bring the harp to you and keep your shoulders loose.", phrase("Find your anchor", "4:2 r:2 4:2")),
-        step("Make one sound", "Rest the harp inside relaxed lips. Breathe gently out through 4.", "Hear two pitches? Move a tiny amount left or right until the sound clears. Use a little less air.", phrase("Gentle blows", "4:2 r:2 4:2 r:2 4:2")),
+        {
+          ...step("Make one sound", "Rest the harp inside relaxed lips. Breathe gently out through 4.",
+            "Hear two pitches? Move a tiny amount left or right until the sound clears. Use a little less air.", phrase("Gentle blows", "4:2 r:2 4:2 r:2 4:2")),
+          drill: {
+            title: "Hold a clean note",
+            cue: "Keep one gentle tone for three counts, then rest for two.",
+            phrase: phrase("Hold and rest", "4:3 r:2")
+          }
+        },
         step("Find 4 again", "Lift off, look away, and use the position of 4 to return.", "Look once to reset. Count from the left edge to four and try again with your eyes off the screen.", phrase("Listen, then try five", "4:2 r 4:2 r 4:2 r 4:2 r 4:2"))
       ]
     },
@@ -108,6 +116,11 @@ const HarpCourse = (() => {
         {
           ...step("Reverse your breath", "Stay on 4. Breathe in for draw and out for blow.",
             "If a neighbor sounds, reset the harp on the same spot before changing your breath.", phrase("Blow · draw · blow", "4:2 -4:2 4:2 r:2")),
+          drill: {
+            title: "Switch from blow to draw",
+            cue: "Keep the harp still on 4. Breathe out for two counts, pause, then breathe in for two.",
+            phrase: phrase("Blow, pause, draw", "4:2 r -4:2 r:2")
+          },
           reference: ref("Tomlin Leckie · Draw notes at 4:22 (C harp demo)", "https://www.youtube.com/watch?v=9w8QYW5Wsh0&t=262s")
         },
         step("Keep the harp still", "Try the full pattern with your eyes off the lane.", "If the inhale feels rushed, lower the tempo and leave a count of rest.", phrase("Repeat the switch", "4 -4 4 r 4 -4 4"))

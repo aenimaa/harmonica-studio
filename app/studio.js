@@ -403,6 +403,11 @@ function renderPractice(entry, isSong, openingReview = false) {
     const button = event.target.closest("[data-guide]");
     if (button) choosePhraseGuide(button);
   });
+  $("foundation-toggle").addEventListener("click", () => {
+    const playDrill = !view.drillActive;
+    loadPhrase(-1, playDrill);
+    if (playDrill) void togglePlay();
+  });
   $("play").addEventListener("click", togglePlay);
   wirePracticeTools();
   $("restart").addEventListener("click", () => {
@@ -531,10 +536,42 @@ function stopPhrasePlayback() {
   restoreModelSettings();
 }
 
+function renderFoundationDrill(drill) {
+  $("foundation-drill").hidden = !drill;
+  if (!drill) {
+    $("foundation-beats").replaceChildren();
+    return;
+  }
+  $("foundation-title").textContent = drill.title;
+  $("foundation-cue").textContent = drill.cue;
+  let beat = 0;
+  $("foundation-beats").innerHTML = drill.phrase.events.map((note) => {
+    const style = note.midi === null ? "rest" : note.breath;
+    const label = style === "rest" ? "Rest" : `${tab(note)} ${noteAction(note)}`;
+    const counts = Array.from({ length: note.beats }, (_, index) =>
+      `<span class="foundation-count" data-drill-beat="${beat++}">${index + 1}</span>`).join("");
+    return `<div class="foundation-group ${style}" style="--counts: ${note.beats}">
+      <span class="foundation-label">${label}</span><div class="foundation-counts">${counts}</div></div>`;
+  }).join("");
+}
+
+function markFoundationBeat(beat, first) {
+  const rail = $("foundation-beats");
+  if (!rail.firstChild) return;
+  const previous = rail.querySelector("[aria-current]");
+  const offset = view.events.slice(0, first).reduce((sum, note) => sum + note.beats, 0);
+  const next = view.drillActive && beat !== null && !view.preview
+    ? rail.querySelector(`[data-drill-beat="${offset + beat}"]`) : null;
+  if (previous === next) return;
+  previous?.removeAttribute("aria-current");
+  next?.setAttribute("aria-current", "step");
+}
+
 function openStep(index) {
   view.step = index;
   const { entry, isSong } = view;
   const step = isSong ? entry : entry.steps[index];
+  renderFoundationDrill(step.drill);
   if (!isSong) {
     renderSteps();
     $("step-title").textContent = step.title;
@@ -572,14 +609,16 @@ function openStep(index) {
   loadPhrase(-1);
 }
 
-function loadPhrase(index) {
+function loadPhrase(index, drill = false) {
   stopPhrasePlayback();
   cancelTempoSteps();
   if (view.range) engine.setLoop(view.fullLoop);
   view.range = null;
   view.rangeDraft = null;
   const group = view.isSong ? view.entry : view.entry.steps[view.step];
-  const phrases = index < 0 ? group.phrases : [group.phrases[index]];
+  view.drillActive = drill && Boolean(group.drill);
+  $("foundation-toggle").textContent = view.drillActive ? "Back to lesson pattern" : "Play drill";
+  const phrases = view.drillActive ? [group.drill.phrase] : index < 0 ? group.phrases : [group.phrases[index]];
   view.preview = null;
   view.events = phrases.flatMap((phrase, phraseIndex) => phrase.events.map((note, i) => ({
     ...note, phraseEnd: i === phrase.events.length - 1 && phraseIndex < phrases.length - 1
@@ -617,6 +656,7 @@ function renderPlayback(state) {
   const first = view.range?.start ?? 0;
   const last = view.range?.end ?? view.events.length - 1;
   const active = view.preview || view.events[index];
+  markFoundationBeat(state.beat, first);
   const next = counting ? active : index < last ? view.events[index + 1] : state.loop ? view.events[first] : null;
   showNote($("cue"), $("harp"), counting ? null : active);
   if (counting) $("cue").textContent = `${state.countIn} of ${state.countInTotal}`;
@@ -706,7 +746,7 @@ function loadCurrentPhrase() {
   const start = range?.start ?? 0;
   const startsPhrase = start === 0 || view.events[start - 1]?.phraseEnd;
   const pickup = startsPhrase ? entry.pickupBeats ?? 0 : 0;
-  engine.load(currentPhraseNotes(), { countInBeats: meter - pickup });
+  engine.load(currentPhraseNotes(), { countInBeats: meter - pickup, trackBeats: view.drillActive });
 }
 
 function absoluteNoteIndex(index = engine.state.index) {

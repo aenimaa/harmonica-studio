@@ -14,6 +14,8 @@
     #index = 0;
     #positionBeat = 0;
     #entryBeat = 0;
+    #trackBeats = false;
+    #beat = null;
     #resuming = false;
     #countIn = null;
     #countInTotal = DEFAULT_COUNT_IN_BEATS;
@@ -44,6 +46,7 @@
     get state() {
       return {
         index: this.#index,
+        beat: this.#beat,
         playing: this.#playing,
         bpm: this.#bpm,
         loop: this.#loop,
@@ -75,6 +78,8 @@
       this.#totalBeats = totalBeats;
       this.#positionBeat = 0;
       this.#entryBeat = 0;
+      this.#trackBeats = options?.trackBeats === true;
+      this.#beat = this.#trackBeats ? 0 : null;
       this.#resuming = false;
       this.#countIn = null;
       const countInBeats = options?.countInBeats;
@@ -117,6 +122,7 @@
       this.#finished = !this.#loop && beat >= this.#totalBeats;
       this.#resuming = !this.#finished;
       this.#countIn = this.#countAt(beat, entry);
+      this.#beat = this.#displayBeat(beat, this.#countIn);
       this.#index = this.#finished ? this.#events.length - 1 : this.#eventIndex(Math.max(beat, entry));
       this.#emit();
     }
@@ -128,6 +134,7 @@
       this.#entryBeat = 0;
       this.#resuming = false;
       this.#countIn = null;
+      this.#beat = this.#trackBeats ? 0 : null;
       this.#index = 0;
       this.#finished = false;
       this.#emit();
@@ -219,6 +226,7 @@
         this.#start(useAudio);
       } else {
         if (this.#resuming) this.#countIn = this.#countAt(beat, entry);
+        this.#beat = this.#displayBeat(beat, this.#countIn);
         this.#emit();
       }
     }
@@ -284,6 +292,10 @@
       return Math.max(1, Math.floor(beat - entry + this.#countInTotal + LOOP_BOUNDARY_EPSILON) + 1);
     }
 
+    #displayBeat(beat, count) {
+      return this.#trackBeats && count === null && !this.#finished ? Math.floor(Math.max(0, beat)) : null;
+    }
+
     #recordCrossings(position, cycle) {
       const crossed = this.#loop ? cycle : Number(position >= this.#totalBeats);
       if (crossed <= this.#crossed) return;
@@ -325,8 +337,10 @@
       }
 
       if (this.#audioClock) this.#schedule(position);
-      if (force || index !== this.#index || count !== this.#countIn || previousCycles !== this.#completedCycles) {
+      const beat = this.#displayBeat(position - start, count);
+      if (force || index !== this.#index || beat !== this.#beat || count !== this.#countIn || previousCycles !== this.#completedCycles) {
         this.#index = index;
+        this.#beat = beat;
         this.#countIn = count;
         this.#emit();
       }
@@ -337,6 +351,7 @@
       this.#index = this.#events.length - 1;
       this.#positionBeat = this.#totalBeats;
       this.#countIn = null;
+      this.#beat = null;
       this.#finished = true;
       this.#emit();
     }
