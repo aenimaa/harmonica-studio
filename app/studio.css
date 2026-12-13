@@ -202,6 +202,12 @@ select { border: 1px solid var(--control-line); background: var(--paper); border
 .section-head h2, .content-panel h2 { margin: 0; font: 500 26px/1.1 var(--serif); letter-spacing: -.045em; }
 .content-panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: clamp(13px, 3vw, 22px); margin-bottom: 10px; }
 .content-panel p { margin: 7px 0; color: var(--muted); }
+.offline-card { max-width: 650px; }
+.offline-status[data-ready="true"] { color: var(--green); }
+.offline-card > button { margin: 6px 0; }
+.offline-card dl { margin: 13px 0; }
+.offline-card dt { font-weight: 680; }
+.offline-card dd { margin: 0 0 6px; color: var(--muted); }
 .stage-list { display: grid; gap: 9px; }
 .stage { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; margin: 0; }
 .stage-number { display: grid; width: 40px; height: 40px; place-items: center; background: var(--blue-wash); color: var(--blue); border: 1px solid var(--selection-line); border-radius: 10px; font: 700 15px var(--mono); }

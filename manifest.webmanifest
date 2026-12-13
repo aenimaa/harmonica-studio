@@ -1,0 +1,15 @@
+{
+  "id": "./",
+  "name": "Harmonica Studio",
+  "short_name": "Harmonica",
+  "description": "Visual practice, playable songs, and a note map for the F♯ harmonica.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f0e8",
+  "theme_color": "#161b25",
+  "icons": [
+    { "src": "icons/harp-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/harp-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

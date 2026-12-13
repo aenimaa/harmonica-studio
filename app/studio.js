@@ -168,7 +168,8 @@ function setRoute(focus = false) {
   engine.stop();
 
   const activeTab = ({ song: "songs", songs: "songs", curriculum: "curriculum", import: "import", map: "map",
-    progress: "progress", recall: "progress", onboarding: "onboarding" })[route] ?? "practice";
+    progress: "progress", recall: "progress", onboarding: "onboarding",
+    offline: HarpOffline.available ? "offline" : "practice" })[route] ?? "practice";
   HarpShell.setSection(activeTab);
   const lesson = byId(lessons, id) || resumeLesson();
   const song = route === "song" && byId(library(), id);
@@ -184,6 +185,7 @@ function setRoute(focus = false) {
   else if (route === "import") renderImport(byId(progress.pieces, id));
   else if (route === "progress") renderProgress();
   else if (route === "onboarding") closeOnboarding = HarpOnboarding.render(main);
+  else if (activeTab === "offline") HarpOffline.render(main);
   else if (route === "map") renderMap();
   else if (route === "review" || route === "recall") renderReview(lesson, route === "recall");
   else renderPractice(lesson, false);
