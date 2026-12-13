@@ -195,7 +195,6 @@ const HarpCourse = (() => {
   ];
   const listening = [
     { title: "Heart of Gold", category: "Rock", detail: "Neil Young · Original harmonica part on a G harp", href: "https://www.tomlinharmonicalessons.com/heart-of-gold-by-neil-young-beginner-harmonica-lesson/" },
-    { title: "Gol-e Gandom", category: "Persian", detail: "Persian folk melody · Sheet music and MIDI", href: "https://kanoon-chang.com/sheet-music-en/" },
     { title: "Twelve Persian folk songs", category: "Persian", detail: "Sibley Music Library · Historical scores", href: "https://urresearch.rochester.edu/institutionalPublicationPublicView.action?institutionalItemId=24198" }
   ];
   if (typeof HarpExpansion !== "undefined") {

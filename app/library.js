@@ -32,7 +32,8 @@
     "rock-pulse": "rock-call-response", "twelve-bar-track": "twelve-bar-blues", "sari-gelin-motif": "sari-gelin"
   };
   const studyTypes = {
-    "rock-pulse": "Original exercise", "twelve-bar-track": "Original exercise", "sari-gelin-motif": "Opening study"
+    "rock-pulse": "Original exercise", "twelve-bar-track": "Original exercise", "sari-gelin-motif": "Opening study",
+    "gol-e-gandom": "Opening study"
   };
   const stageName = (id) => stages.find((stage) => stage.id === id)?.title || "";
   const parts = (...values) => values.filter(Boolean).join(" · ");

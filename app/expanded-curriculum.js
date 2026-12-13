@@ -25,6 +25,16 @@ const HarpExpansion = {
       ]
     };
 
+    const golEGandom = {
+      id: "gol-e-gandom", title: "Gol-e Gandom", origin: "گل گندم · Iranian folk melody in G♯ minor", category: "Persian", range: "4–7",
+      description: "Eight bars in 3/4. Loop the opening at a gentle pace. No bends.", bpm: 56, beatsPerBar: 3,
+      refs: [
+        ref("Kanoon e Chang · Piano score in E minor", "https://kanoon-chang.com/sheet/gole_gandom.pdf"),
+        ref("Mu-Tech · Folk melody and listening versions", "https://mu-tech.org/Traditional/wheat_flower.html")
+      ],
+      phrases: [phrase("Opening · 8 bars", "r:2 -5 6 -6:2 -6:2 -6 7 -6:2 r:2 -5 6 -6:2 -6:3 -4:3")]
+    };
+
     const form = {
       id: "twelve-bar-track", title: "Twelve-bar change points", origin: "Original exercise · C♯ / second position", category: "Blues", range: "4–6",
       description: "Twelve bars, three roots and an easy way to hear the changes.", bpm: 66, refs: [blues],
@@ -172,6 +182,6 @@ const HarpExpansion = {
       { title: "Sari Galin · Endless Vision", category: "Persian", detail: "Alizadeh and Gasparyan · Recorded live in Tehran", href: sariRecording.href }
     ];
 
-    return { lessons, songs: [amazingGrace, form, sariGelin], listening };
+    return { lessons, songs: [amazingGrace, form, sariGelin, golEGandom], listening };
   }
 };

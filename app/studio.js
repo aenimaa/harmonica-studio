@@ -16,6 +16,20 @@ const mergePieces = (a, b) => [...new Map([...a, ...b].map((piece) => [piece.id,
 const external = (title, href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`;
 const lengths = [5, 10, 20];
 const storageKey = "harmonica-studio-v1";
+const recallLessonId = "first-tune";
+const recallResults = { clean: "Clean on first try", cues: "Needed a cue on first try", revealed: "Revealed without scoring" };
+
+function localDay(date = new Date()) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+}
+
+function mergePhraseReviews(...lists) {
+  const firstByDay = new Map();
+  for (const attempt of lists.flat().sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
+    if (!firstByDay.has(attempt.day)) firstByDay.set(attempt.day, attempt);
+  }
+  return [...firstByDay.values()];
+}
 
 function parseProgress(text) {
   const data = JSON.parse(text);
@@ -31,16 +45,23 @@ function parseProgress(text) {
       || typeof record.note !== "string" || record.note.length > 500) throw new Error("Unrecognized practice entry");
     return { lesson: record.lesson, date: record.date, score: record.score, bpm: record.bpm, note: record.note };
   });
+  const phraseReviews = data.phraseReviews ?? [];
+  if (!Array.isArray(phraseReviews) || !phraseReviews.every((attempt) =>
+    attempt && typeof attempt.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(attempt.day)
+    && typeof attempt.date === "string" && Number.isFinite(Date.parse(attempt.date))
+    && Number.isInteger(attempt.bpm) && attempt.bpm >= 30 && attempt.bpm <= 200
+    && typeof attempt.result === "string" && Object.hasOwn(recallResults, attempt.result))) throw new Error("Unrecognized opening review");
   if (data.version === 2 && !Array.isArray(data.pieces)) throw new Error("Unrecognized study backup");
   const pieces = (data.pieces || []).map(HarpAudioWorkshop.validateClip);
   const archive = data.archived ?? [];
   if (!Array.isArray(archive) || !archive.every((id) => typeof id === "string" && byId(pieces, id))) {
     throw new Error("Unrecognized study archive");
   }
-  return { version: 2, duration: data.duration, resume: data.resume, records, pieces, archived: [...new Set(archive)] };
+  return { version: 2, duration: data.duration, resume: data.resume, records, pieces, archived: [...new Set(archive)],
+    phraseReviews: mergePhraseReviews(phraseReviews.map(({ day, date, bpm, result }) => ({ day, date, bpm, result }))) };
 }
 
-let progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [] };
+let progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [] };
 let storageError = false;
 try {
   const saved = localStorage.getItem(storageKey);
@@ -76,7 +97,7 @@ function saveProgress({ study, archiveChange, backup } = {}) {
     for (const id of backup.archived) {
       if (!known.has(id)) pendingArchivedImports.add(id);
     }
-    const newDevice = !saved && progress.records.length === 0 && !existingPieces.length
+    const newDevice = !saved && !progress.records.length && !progress.phraseReviews.length && !existingPieces.length
       && progress.resume === null && progress.duration === 10;
     progress.records = mergeRecords(progress.records, backup.records);
     progress.pieces = mergePieces(backup.pieces, existingPieces);
@@ -87,6 +108,7 @@ function saveProgress({ study, archiveChange, backup } = {}) {
   } else progress.pieces = existingPieces;
 
   progress.records = mergeRecords(saved?.records ?? [], progress.records);
+  progress.phraseReviews = mergePhraseReviews(saved?.phraseReviews ?? [], progress.phraseReviews, backup?.phraseReviews ?? []);
   progress.pieces = mergePieces(progress.pieces, [...pendingStudies.values()]);
   const archived = new Set(saved?.archived ?? progress.archived);
   for (const id of pendingArchivedImports) {
@@ -168,7 +190,7 @@ function setRoute(focus = false) {
   engine.stop();
 
   const activeTab = ({ song: "songs", songs: "songs", curriculum: "curriculum", import: "import", map: "map",
-    progress: "progress", recall: "progress", onboarding: "onboarding",
+    progress: "progress", recall: "progress", "recall-opening": "progress", onboarding: "onboarding",
     offline: HarpOffline.available ? "offline" : "practice" })[route] ?? "practice";
   HarpShell.setSection(activeTab);
   const lesson = byId(lessons, id) || resumeLesson();
@@ -187,8 +209,12 @@ function setRoute(focus = false) {
   else if (route === "onboarding") closeOnboarding = HarpOnboarding.render(main);
   else if (activeTab === "offline") HarpOffline.render(main);
   else if (route === "map") renderMap();
+  else if (route === "recall-opening") renderOpeningRecall();
   else if (route === "review" || route === "recall") renderReview(lesson, route === "recall");
-  else renderPractice(lesson, false);
+  else {
+    renderPractice(lesson, false);
+    if (!route || route === "practice") renderOpeningReviewCard();
+  }
 
   document.title = main.querySelector("h1").textContent + " · Harmonica Studio";
   if (focus) {
@@ -322,14 +348,15 @@ function renderMap() {
   updateMapSound();
 }
 
-function renderPractice(entry, isSong) {
+function renderPractice(entry, isSong, openingReview = false) {
   main.replaceChildren($("practice-template").content.cloneNode(true));
-  view = { entry, isSong, step: 0, events: [], preview: null, completedCycles: 0 };
+  view = { entry, isSong, openingReview, step: 0, events: [], preview: null, completedCycles: 0 };
   if (!isSong) HarpOnboarding.mount($("onboarding-launcher"));
   if (isSong || entry !== resumeLesson()) {
     const context = document.createElement("div");
     context.className = "lesson-context";
-    context.innerHTML = isSong ? '<a href="#songs">← All songs</a>'
+    if (openingReview) context.innerHTML = '<a href="#practice">← Back to practice</a>';
+    else context.innerHTML = isSong ? '<a href="#songs">← All songs</a>'
       : '<span>Lesson preview</span><a href="#practice">Back to saved lesson →</a>';
     $("lesson-meta").before(context);
   }
@@ -449,7 +476,7 @@ function renderStepTip() {
 }
 
 function renderPhraseGuide(mode = "") {
-  const enabled = !view.isSong && view.entry.id === "first-tune" && view.step === 0;
+  const enabled = !view.isSong && view.entry.id === recallLessonId && view.step === 0;
   const recalled = enabled && mode === "memory";
   view.guideMode = enabled ? mode : "";
   $("phrase-guide").hidden = !enabled;
@@ -536,7 +563,8 @@ function openStep(index) {
   $("phrase").innerHTML = '<option value="-1">All phrases</option>' +
     step.phrases.map((phrase, i) => `<option value="${i}">${phrase.title}</option>`).join("");
   $("lane-hint").textContent = "Tap a note to hear it. Small numbers show beats." + (step.phrases.some((phrase) => phrase.events.some((note) => note.bend)) ? " ′ marks a bend." : "");
-  if (isSong) $("lesson-action").innerHTML = (entry.category === "Imported" ? `<a class="button" href="#import/${entry.id}">Edit notes</a>` : "") + '<a class="button" href="#songs">Back to songbook</a>';
+  if (view.openingReview) $("lesson-action").innerHTML = '<a class="button" href="#progress">View practice log</a>';
+  else if (isSong) $("lesson-action").innerHTML = (entry.category === "Imported" ? `<a class="button" href="#import/${entry.id}">Edit notes</a>` : "") + '<a class="button" href="#songs">Back to songbook</a>';
   else if (index < entry.steps.length - 1) {
     $("lesson-action").innerHTML = '<button class="button" type="button" id="advance">Next step →</button>';
     $("advance").addEventListener("click", () => focusStep(index + 1));
@@ -881,12 +909,75 @@ function dueReviews(records, now = Date.now()) {
     const target = new Date(days[0].date);
     target.setHours(0, 0, 0, 0);
     const due = target.setDate(target.getDate() + gap);
-    return due <= now ? [{ lesson, due }] : [];
+    return due <= now ? [{ lesson, due, bpm: days[0].bpm }] : [];
   }).sort((a, b) => a.due - b.due);
 }
 
+function sortedPractice() {
+  return [...progress.records].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+}
+
+const openingDue = () => dueReviews(sortedPractice()).find(({ lesson }) => lesson.id === recallLessonId);
+const todayOpening = () => progress.phraseReviews.find(({ day }) => day === localDay());
+
+function renderOpeningReviewCard() {
+  const review = openingDue();
+  if (!review || todayOpening()) return;
+  main.querySelector(".lesson-heading").insertAdjacentHTML("afterend", `
+    <section class="content-panel opening-card" aria-labelledby="opening-card-title">
+      <div><h2 id="opening-card-title">Review · Hot Cross Buns opening</h2><p>${review.bpm} BPM · One phrase from memory</p></div>
+      <a class="button" href="#recall-opening">Start review</a>
+    </section>`);
+}
+
+function revealOpening(attempt, stored, focus = false) {
+  const song = byId(songs, "hot-cross-buns");
+  const saved = stored ? "" : " Export a backup from Progress before closing this tab.";
+  renderPractice({ ...song, origin: "Opening review", bpm: attempt.bpm, phrases: [song.phrases[0]], refs: [],
+    description: `${recallResults[attempt.result]}.${saved} Try again with the tab.` }, true, true);
+  if (focus) main.focus({ preventScroll: true });
+}
+
+function renderOpeningRecall() {
+  const previous = todayOpening();
+  if (previous) {
+    revealOpening(previous, !storageError);
+    return;
+  }
+  const review = openingDue();
+  const back = '<a class="button" href="#practice">Back to practice</a>';
+  if (!review) {
+    main.innerHTML = heading("Hot Cross Buns", "The opening review will appear in Practice when the lesson is due.",
+      `<div class="page-actions">${back}</div>`);
+    return;
+  }
+  main.innerHTML = heading("Hot Cross Buns", `Opening · ${review.bpm} BPM from your last self-check`) + `
+    <form class="content-panel review-form opening-review" id="opening-review">
+      <h2>Play the opening once from memory</h2>
+      <fieldset><legend>How did the first try go?</legend>
+        <label><input type="radio" name="result" value="clean" required> I played it cleanly</label>
+        <label><input type="radio" name="result" value="cues" required> I needed a cue</label>
+      </fieldset>
+      <div class="form-actions"><button class="button primary" type="submit">Save first try and reveal tab</button>
+        <button class="button" type="button" id="opening-skip">Reveal without scoring</button>${back}</div>
+    </form>`;
+  function finish(result) {
+    const now = new Date();
+    const attempt = { day: localDay(now), date: now.toISOString(), bpm: review.bpm, result };
+    progress.phraseReviews = mergePhraseReviews(progress.phraseReviews, [attempt]);
+    const stored = saveProgress();
+    revealOpening(todayOpening() ?? attempt, stored, true);
+  }
+  $("opening-review").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const result = new FormData(event.currentTarget).get("result");
+    if (result === "clean" || result === "cues") finish(result);
+  });
+  $("opening-skip").addEventListener("click", () => finish("revealed"));
+}
+
 function renderProgress() {
-  const rows = [...progress.records].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+  const rows = sortedPractice();
   const reviews = dueReviews(rows);
   const met = lessons.filter(passed).length;
   main.innerHTML = heading("Progress", "Your saved self-checks, tempo and notes.",
@@ -903,6 +994,10 @@ function renderProgress() {
           ${entry.note ? `<p>${esc(entry.note)}</p>` : ""}</article>`;
       }).join("") : "<p>Save a self-check at the end of a lesson to add your first entry.</p>"}
     </section>
+    ${progress.phraseReviews.length ? `<section class="content-panel"><h2>Opening recall · Hot Cross Buns</h2>
+      ${[...progress.phraseReviews].reverse().map(({ day, bpm, result }) => `<article class="log-row">
+        <strong>${recallResults[result]}</strong><time datetime="${esc(day)}">${new Date(`${day}T12:00:00`).toLocaleDateString()}</time>
+        <span>${bpm} BPM</span></article>`).join("")}</section>` : ""}
     <section class="content-panel">
       <h2>Local backup</h2><p>Export self-checks and audio studies to a file you can import on another device. Import adds saved work to this device.</p>
       <div class="form-actions"><button class="button" id="export" type="button">Export progress</button>
