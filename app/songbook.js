@@ -45,7 +45,7 @@
     container.innerHTML = `
       <header class="page-intro"><h1>Songbook</h1>
         <p>Listen to a phrase, loop it, then play the whole tune on your F♯ harp.</p>
-        <div class="page-actions"><a class="button" href="#import">Import audio</a></div>
+        <div class="page-actions"><a class="button" href="#import">Import audio or MIDI</a></div>
       </header>
       <div class="songbook-controls">
         <label class="songbook-search">Search songs

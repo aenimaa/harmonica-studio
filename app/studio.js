@@ -147,6 +147,7 @@ let view = null;
 let closeWorkshop = null;
 let closeOnboarding = null;
 let cancelListening = null;
+let closeEarDrill = null;
 const library = () => [...songs, ...progress.pieces.map(HarpAudioWorkshop.toSong)];
 let showPitches = false;
 let reviewTempo = null;
@@ -182,6 +183,8 @@ function setRoute(focus = false) {
   if (view?.modelSettings) stopPhrasePlayback();
   cancelListening?.();
   cancelListening = null;
+  closeEarDrill?.();
+  closeEarDrill = null;
   view = null;
   closeWorkshop?.();
   closeWorkshop = null;
@@ -483,14 +486,21 @@ function renderStepTip() {
 function renderPhraseGuide(mode = "") {
   const enabled = !view.isSong && view.entry.id === recallLessonId && view.step === 0;
   const recalled = enabled && mode === "memory";
+  const matching = enabled && mode === "ear";
+  const withoutTab = recalled || matching;
   view.guideMode = enabled ? mode : "";
+  closeEarDrill?.();
+  closeEarDrill = null;
   $("phrase-guide").hidden = !enabled;
-  $("practice-bench").hidden = recalled;
-  $("practice-player").hidden = recalled;
-  $("prompt").hidden = view.isSong || recalled;
-  $("reference-panel").hidden = recalled || !view.hasReferences;
-  $("phrase-guide-actions").hidden = recalled;
+  $("practice-bench").hidden = withoutTab;
+  $("practice-player").hidden = withoutTab;
+  $("prompt").hidden = view.isSong || withoutTab;
+  $("reference-panel").hidden = withoutTab || !view.hasReferences;
+  $("phrase-guide-actions").hidden = withoutTab;
   $("phrase-guide-reveal").hidden = !recalled;
+  $("ear-guide").hidden = !matching;
+  $("phrase-guide-title").textContent = matching ? "Match by ear" : "Learn the opening";
+  $("phrase-guide-tip").hidden = matching;
   const prompts = {
     hear: "Listen to the opening and watch the holes.",
     try: "Play the opening on your harp. Use the highlighted holes as a guide.",
@@ -500,6 +510,10 @@ function renderPhraseGuide(mode = "") {
   $("phrase-guide-actions").querySelectorAll("[data-guide]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.guide === mode));
   });
+  if (matching) {
+    const notes = view.entry.steps[0].phrases[0].events.slice(0, 3);
+    closeEarDrill = HarpEarDrill.render($("ear-opening"), notes, engine.state.bpm);
+  }
 }
 
 function choosePhraseGuide(button) {
@@ -518,7 +532,7 @@ function choosePhraseGuide(button) {
     void togglePlay();
   } else if (mode === "memory") {
     $("phrase-guide-reveal").focus();
-  } else if (button.id === "phrase-guide-reveal") {
+  } else if (button.id === "phrase-guide-reveal" || button.id === "ear-back") {
     $("phrase-guide-actions").querySelector('[data-guide="try"]').focus();
   }
 }
@@ -601,7 +615,14 @@ function openStep(index) {
     step.phrases.map((phrase, i) => `<option value="${i}">${phrase.title}</option>`).join("");
   $("lane-hint").textContent = "Tap a note to hear it. Small numbers show beats." + (step.phrases.some((phrase) => phrase.events.some((note) => note.bend)) ? " ′ marks a bend." : "");
   if (view.openingReview) $("lesson-action").innerHTML = '<a class="button" href="#progress">View practice log</a>';
-  else if (isSong) $("lesson-action").innerHTML = (entry.category === "Imported" ? `<a class="button" href="#import/${entry.id}">Edit notes</a>` : "") + '<a class="button" href="#songs">Back to songbook</a>';
+  else if (isSong) {
+    $("lesson-action").innerHTML = (entry.category === "Imported" ? `<a class="button" href="#import/${entry.id}">Edit notes</a>` : "")
+      + '<button class="button" type="button" id="download-midi">Download MIDI</button><a class="button" href="#songs">Back to songbook</a>';
+    $("download-midi").addEventListener("click", () => {
+      try { HarpMidi.download(entry, engine.state.bpm); }
+      catch { $("playback-message").textContent = "Couldn’t download the MIDI file."; }
+    });
+  }
   else if (index < entry.steps.length - 1) {
     $("lesson-action").innerHTML = '<button class="button" type="button" id="advance">Next step →</button>';
     $("advance").addEventListener("click", () => focusStep(index + 1));
@@ -650,7 +671,7 @@ function renderPlayback(state) {
     restoreModelSettings();
     state = engine.state;
   }
-  if (view.guideMode === "memory") return;
+  if (view.guideMode === "memory" || view.guideMode === "ear") return;
   const counting = state.countIn !== null;
   const index = absoluteNoteIndex(state.index);
   const first = view.range?.start ?? 0;
@@ -705,7 +726,7 @@ function audioFallback() {
 }
 
 async function togglePlay() {
-  if (!view || view.guideMode === "memory" || view.rangeDraft) return;
+  if (!view || view.guideMode === "memory" || view.guideMode === "ear" || view.rangeDraft) return;
   cancelListening?.();
   if (engine.state.playing) {
     engine.pause();
@@ -725,7 +746,7 @@ async function togglePlay() {
 }
 
 function selectNote(index) {
-  if (!view || view.guideMode === "memory") return;
+  if (!view || view.guideMode === "memory" || view.guideMode === "ear") return;
   const note = view.events[index];
   if (!note || (view.range && (index < view.range.start || index > view.range.end))) return;
   view.preview = null;
@@ -1076,7 +1097,7 @@ function renderProgress() {
 
 window.addEventListener("hashchange", () => setRoute(true));
 document.addEventListener("keydown", (event) => {
-  if (!view || view.guideMode === "memory" || view.rangeDraft || event.repeat || event.target.closest("button, a, input, select, textarea, summary")) return;
+  if (!view || view.guideMode === "memory" || view.guideMode === "ear" || view.rangeDraft || event.repeat || event.target.closest("button, a, input, select, textarea, summary")) return;
   if (event.code === "Space") {
     event.preventDefault();
     togglePlay();

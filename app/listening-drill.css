@@ -69,3 +69,16 @@
   background: var(--fill);
   color: white;
 }
+
+.ear-choices, .ear-slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; max-width: 430px; }
+.ear-choices .button { min-height: 46px; padding: 4px; }
+.ear-choices strong { font-family: var(--mono); }
+.ear-choices .blow:not(:disabled) { background: var(--blue-wash); color: var(--blue); }
+#ear-opening .ear-caption { font-size: 13px; font-weight: 680; margin-top: 12px; }
+.ear-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 300px; list-style: none; padding: 0; margin: 5px 0 11px; }
+.ear-slots li { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; border: 1px solid var(--control-line); border-radius: 6px; font: 700 16px var(--mono); }
+.ear-slots .blow { background: var(--fill); color: white; border-color: var(--fill); }
+.ear-slots [data-match="yes"] { outline: 2px solid var(--green); outline-offset: 1px; }
+.ear-slots [data-match="no"] { outline: 2px solid var(--red); outline-offset: 1px; }
+#ear-back { margin-top: 12px; }
+@media (max-width: 440px) { .ear-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

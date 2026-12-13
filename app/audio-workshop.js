@@ -49,11 +49,13 @@ const HarpAudioWorkshop = (() => {
   }
 
   function validateClip(clip) {
+    const fromMidi = clip?.source === "midi";
     if (!clip || typeof clip.id !== "string" || !/^clip-[a-f0-9-]{12,50}$/.test(clip.id)
       || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 80
       || !Number.isFinite(clip.duration) || clip.duration <= 0 || clip.duration > maxDuration
       || !Number.isInteger(clip.shift) || Math.abs(clip.shift) > 24
       || typeof clip.includeBends !== "boolean" || typeof clip.keepRests !== "boolean"
+      || (fromMidi && (!Number.isInteger(clip.bpm) || clip.bpm < 20 || clip.bpm > 240 || ![2, 3, 4].includes(clip.beatsPerBar)))
       || !Array.isArray(clip.notes) || clip.notes.length === 0 || clip.notes.length > maxNotes) {
       throw new Error("Unrecognized audio study");
     }
@@ -62,7 +64,7 @@ const HarpAudioWorkshop = (() => {
     const notes = clip.notes.map((note) => {
       if (!note || !Number.isInteger(note.midi) || note.midi < 0 || note.midi > 127
         || !Number.isFinite(note.start) || !Number.isFinite(note.end)
-        || note.start < 0 || note.start < previousEnd - 0.001 || note.end - note.start < 0.015
+        || note.start < 0 || note.start < previousEnd - 0.001 || note.end - note.start < 0.015 - 1e-9
         || note.end > clip.duration + 0.001 || !Number.isFinite(note.confidence)
         || note.confidence < 0 || note.confidence > 1) throw new Error("Check note times and make sure they do not overlap.");
       previousEnd = note.end;
@@ -74,22 +76,27 @@ const HarpAudioWorkshop = (() => {
     if (!clip.keepRests && mapped < notes.length) throw new Error("Resolve unavailable notes or keep them as rests.");
     return {
       id: clip.id, title: clip.title.trim(), duration: clip.duration, shift: clip.shift,
-      includeBends: clip.includeBends, keepRests: clip.keepRests, notes
+      includeBends: clip.includeBends, keepRests: clip.keepRests, notes,
+      ...(fromMidi ? { source: "midi", bpm: clip.bpm, beatsPerBar: clip.beatsPerBar } : {})
     };
   }
 
   function toSong(clip) {
-    let time = clip.notes[0].start;
+    const fromMidi = clip.source === "midi";
+    const bpm = fromMidi ? clip.bpm : referenceTempo;
+    const gapThreshold = fromMidi ? 0.001 - 1e-9 : 0.045;
+    let time = fromMidi ? 0 : clip.notes[0].start;
     const rows = clip.notes.map((note) => {
       const match = identify(note.midi + clip.shift);
       const events = [];
-      if (note.start - time >= 0.045) events.push({ midi: null, beats: (note.start - time) * referenceTempo / 60 });
-      const beats = (note.end - Math.max(time, note.start)) * referenceTempo / 60;
+      if (note.start - time >= gapThreshold) events.push({ midi: null, beats: (note.start - time) * bpm / 60 });
+      const beats = (note.end - Math.max(time, note.start)) * bpm / 60;
       const usePitch = match && (!match.bend || clip.includeBends);
       events.push(usePitch ? { ...match, midi: note.midi + clip.shift, beats } : { midi: null, beats });
       time = note.end;
       return events;
     });
+    if (fromMidi && clip.duration - time >= gapThreshold) rows.at(-1).push({ midi: null, beats: (clip.duration - time) * bpm / 60 });
     const phrases = [];
     for (let i = 0; i < rows.length; i += 12) {
       phrases.push({ title: "Phrase " + (phrases.length + 1), events: rows.slice(i, i + 12).flat() });
@@ -99,10 +106,10 @@ const HarpAudioWorkshop = (() => {
     const high = Math.max(...holes);
     const shiftLabel = clip.shift === 0 ? "Source pitch" : `Transposed ${clip.shift > 0 ? "+" : ""}${clip.shift} semitones`;
     return {
-      id: clip.id, title: clip.title, origin: "Local audio study", category: "Imported",
+      id: clip.id, title: clip.title, origin: fromMidi ? "Local MIDI study" : "Local audio study", category: "Imported",
       range: low === high ? String(low) : `${low}–${high}`,
       description: shiftLabel + " · " + clip.notes.length + " reviewed notes",
-      bpm: referenceTempo, phrases, refs: [],
+      bpm, phrases, refs: [], ...(fromMidi ? { beatsPerBar: clip.beatsPerBar } : {})
     };
   }
 
@@ -144,20 +151,27 @@ const HarpAudioWorkshop = (() => {
     const active = clip ? { ...clip, notes: clip.notes.map((note) => ({ ...note })) } : null;
     let draft = active;
     let running = null;
+    let midiFile = null;
     let sourceUrl = null;
     let playbackFrame = 0;
     let currentSourceRow = null;
     container.innerHTML = `
-      <header class="page-intro"><h1>Audio to tab</h1>
-        <p>Find the notes in a recording, then see where they fit on your F♯ harp.</p></header>
+      <header class="page-intro"><h1>Audio &amp; MIDI to tab</h1>
+        <p>Load a melody and see where it fits on your F♯ harp.</p></header>
       <section class="content-panel import-start" aria-labelledby="audio-source-title">
-        <h2 id="audio-source-title">Choose a recording</h2>
-        <p>Use a clear single melody, such as a whistle or solo instrument. Accompaniment can confuse detection. MP3 or WAV · up to 2 minutes and 20 MB.</p>
+        <h2 id="audio-source-title">Choose a melody file</h2>
+        <p>Use clear solo audio (MP3 or WAV, up to 20 MB) or choose a pitched part from a MIDI file (up to 2 MB). Studies can be up to 2 minutes long.</p>
         <div class="form-actions">
           <button type="button" class="button primary" id="choose-audio">Choose audio</button>
+          <button type="button" class="button" id="choose-midi">Choose MIDI</button>
           <button type="button" class="button" id="sample-audio">Try a sample</button>
           <button type="button" class="button" id="cancel-analysis" hidden>Cancel analysis</button>
           <input type="file" id="audio-file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" hidden>
+          <input type="file" id="midi-file" accept="audio/midi,audio/x-midi,.mid,.midi" hidden>
+        </div>
+        <div class="import-options" id="midi-parts" hidden>
+          <label>Melody part <select id="midi-part"></select></label>
+          <button class="button" type="button" id="load-midi-part">Load part</button>
         </div>
         <progress id="audio-progress" value="0" max="1" aria-label="Audio analysis progress" hidden></progress>
         <p class="message" id="analysis-status" role="status"></p>
@@ -165,7 +179,7 @@ const HarpAudioWorkshop = (() => {
       </section>
       <section class="content-panel import-editor" id="import-editor" aria-labelledby="review-audio-title" hidden>
         <div class="import-head">
-          <div><h2 id="review-audio-title">Review detected notes</h2><p>Adjust a pitch or time before saving. Tap a pitch to hear it.</p></div>
+          <div><h2 id="review-audio-title">Review notes</h2><p>Adjust a pitch or time before saving. Tap a pitch to hear it.</p></div>
           <button class="button primary" type="button" id="save-study">Save to songbook</button>
         </div>
         <div class="import-options">
@@ -184,7 +198,7 @@ const HarpAudioWorkshop = (() => {
         <p class="message" id="fit-outcome"></p>
         <p class="message" id="save-study-status" role="status"></p>
         <p class="message" id="source-note-position" hidden></p>
-        <div class="audio-list" tabindex="0" aria-label="Detected notes" id="audio-note-list">
+        <div class="audio-list" tabindex="0" aria-label="Melody notes" id="audio-note-list">
           <table><thead><tr><th scope="col">Pitch</th><th scope="col">Start (s)</th><th scope="col">End (s)</th><th scope="col">F♯ tab</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
           <tbody id="audio-notes"></tbody></table>
         </div>
@@ -327,10 +341,21 @@ const HarpAudioWorkshop = (() => {
 
     function setBusy(busy) {
       el("choose-audio").disabled = busy;
+      el("choose-midi").disabled = busy;
+      el("midi-part").disabled = busy;
+      el("load-midi-part").disabled = busy;
       el("sample-audio").disabled = busy;
       el("cancel-analysis").hidden = !busy;
       el("audio-progress").hidden = !busy;
       el("import-editor").inert = busy;
+    }
+
+    function newDraft(name, duration, notes, fallback) {
+      return {
+        id: "clip-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+        title: name.replace(/\.[^.]+$/, "").slice(0, 80).trim() || fallback,
+        duration, notes, shift: 0, includeBends: false, keepRests: false
+      };
     }
 
     function clearSource() {
@@ -369,13 +394,11 @@ const HarpAudioWorkshop = (() => {
           status("This recording has too many detected notes for one study. Try a shorter excerpt.");
           return;
         }
-        const replacement = {
-          id: "clip-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join(""),
-          title: file.name.replace(/\.[^.]+$/, "").slice(0, 80).trim() || "Audio study",
-          duration: result.duration, notes: result.notes, shift: 0, includeBends: false, keepRests: false
-        };
+        const replacement = newDraft(file.name, result.duration, result.notes, "Audio study");
         const replacementUrl = URL.createObjectURL(file);
         clearSource();
+        midiFile = null;
+        el("midi-parts").hidden = true;
         draft = replacement;
         sourceUrl = replacementUrl;
         player.src = sourceUrl;
@@ -389,6 +412,53 @@ const HarpAudioWorkshop = (() => {
         if (running === request) {
           setBusy(false);
           running = null;
+        }
+      }
+    }
+
+    function loadMidiPart() {
+      const part = midiFile?.parts[Number(el("midi-part").value)];
+      if (!part) return;
+      const { duration, notes, simplified } = HarpMidi.melody(part);
+      if (!notes.length || !Number.isFinite(duration) || duration <= 0 || duration > maxDuration || notes.length > maxNotes) {
+        status("Choose a MIDI part with playable-length notes, up to 2 minutes and 500 notes.");
+        return;
+      }
+      clearSource();
+      const replacement = newDraft(midiFile.name, duration, notes, "MIDI study");
+      draft = { ...replacement, title: midiFile.title || replacement.title, source: "midi",
+        bpm: midiFile.bpm, beatsPerBar: midiFile.beatsPerBar };
+      status(`${notes.length} MIDI ${notes.length === 1 ? "note" : "notes"} loaded. ${simplified ? "Overlaps or very short notes were simplified." : "Review the pitches before saving."}`);
+      showEditor();
+    }
+
+    async function readMidi(file) {
+      if (running) return;
+      if (file.size > HarpMidi.maxBytes) {
+        status("Choose a MIDI file up to 2 MB.");
+        return;
+      }
+      const request = new AbortController();
+      running = request;
+      setBusy(true);
+      el("audio-progress").hidden = true;
+      status("Reading MIDI…");
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        if (running !== request || request.signal.aborted) return;
+        const parsed = HarpMidi.read(bytes);
+        midiFile = { ...parsed, name: file.name };
+        el("midi-part").replaceChildren(...parsed.parts.map((part, i) => new Option(part.label, String(i))));
+        el("midi-parts").hidden = parsed.parts.length === 1;
+        if (parsed.parts.length === 1) loadMidiPart();
+        else status("Choose one pitched part, then tap Load part.");
+      } catch (error) {
+        if (running === request) status(error.message || "Could not read this MIDI file.");
+      } finally {
+        if (running === request) {
+          running = null;
+          setBusy(false);
+          if (request.signal.aborted) status("MIDI import canceled.");
         }
       }
     }
@@ -432,12 +502,19 @@ const HarpAudioWorkshop = (() => {
 
     el("add-note").addEventListener("click", addNote);
     el("choose-audio").addEventListener("click", () => el("audio-file").click());
+    el("choose-midi").addEventListener("click", () => el("midi-file").click());
+    el("load-midi-part").addEventListener("click", loadMidiPart);
     el("sample-audio").addEventListener("click", () => analyze(sampleFile()));
     el("cancel-analysis").addEventListener("click", () => running?.abort());
     el("audio-file").addEventListener("change", (event) => {
       const file = event.target.files[0];
       event.target.value = "";
       if (file) analyze(file);
+    });
+    el("midi-file").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (file) readMidi(file);
     });
     el("import-editor").addEventListener("change", (event) => {
       const time = event.target.dataset.time;

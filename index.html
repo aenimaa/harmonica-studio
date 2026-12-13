@@ -17,10 +17,13 @@
   <script defer src="app/curriculum.js"></script>
   <script defer src="app/playback.js"></script>
   <script defer src="app/lesson-cues.js"></script>
+  <script defer src="app/tone-midi.vendor.js"></script>
+  <script defer src="app/midi.js"></script>
   <script defer src="app/audio-analysis.js"></script>
   <script defer src="app/audio-workshop.js"></script>
   <script defer src="app/onboarding.js"></script>
   <script defer src="app/listening-drill.js"></script>
+  <script defer src="app/ear-drill.js"></script>
   <script defer src="app/songbook.js"></script>
   <script defer src="app/offline.js"></script>
   <script defer src="app/studio.js"></script>
@@ -78,8 +81,13 @@
         <button class="button toggle" type="button" data-guide="hear">Hear the model</button>
         <button class="button toggle" type="button" data-guide="try">Try with cues</button>
         <button class="button toggle" type="button" data-guide="memory">Try from memory</button>
+        <button class="button toggle" type="button" data-guide="ear">Match by ear</button>
       </div>
       <button class="button" type="button" data-guide="try" id="phrase-guide-reveal" hidden>Reveal the tab</button>
+      <div id="ear-guide" hidden>
+        <div id="ear-opening"></div>
+        <button class="button" type="button" data-guide="try" id="ear-back">Back to the opening</button>
+      </div>
     </section>
     <section class="bench" id="practice-bench" aria-label="Interactive harmonica">
       <div class="bench-header">

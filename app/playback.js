@@ -90,7 +90,7 @@
       this.#emit();
     }
 
-    async play() {
+    async play({ requireAudio = false } = {}) {
       if (this.#playing || this.#starting || !this.#events.length) return false;
 
       const version = ++this.#version;
@@ -100,6 +100,7 @@
       if (version !== this.#version) return false;
 
       this.#starting = false;
+      if (requireAudio && !useAudio) return false;
       this.#cancelPreview();
       if (this.#finished) this.#positionBeat = 0;
       if (!this.#resuming) {

@@ -56,7 +56,7 @@ const HarpShell = (() => {
           <summary>Tools</summary>
           <div class="tools-links">
             <a href="${app}#map" data-nav="map">F♯ note map</a>
-            <a href="${app}#import" data-nav="import">Import audio</a>
+            <a href="${app}#import" data-nav="import">Import audio or MIDI</a>
             <a href="library.html" data-nav="library">Search library</a>
             <a href="${app}#onboarding" data-nav="onboarding">Getting started</a>
             ${globalThis.HarpOffline?.available ? `<a href="${app}#offline" data-nav="offline">Install &amp; offline</a>` : ""}
