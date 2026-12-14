@@ -1,8 +1,9 @@
 "use strict";
 
 const HarpAudioWorkshop = (() => {
-  const maxNotes = 500;
-  const maxDuration = 120.1;
+  const { maxFileBytes, maxDurationSeconds } = HarpAudioAnalysis.limits;
+  const audioLimits = { duration: maxDurationSeconds, notes: 1000 };
+  const midiLimits = { duration: 120.1, notes: 500 };
   const referenceTempo = 72;
   const { blow, draw, noteName } = HarpCourse;
   const straight = new Map();
@@ -50,13 +51,14 @@ const HarpAudioWorkshop = (() => {
 
   function validateClip(clip) {
     const fromMidi = clip?.source === "midi";
+    const limits = fromMidi ? midiLimits : audioLimits;
     if (!clip || typeof clip.id !== "string" || !/^clip-[a-f0-9-]{12,50}$/.test(clip.id)
       || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 80
-      || !Number.isFinite(clip.duration) || clip.duration <= 0 || clip.duration > maxDuration
+      || !Number.isFinite(clip.duration) || clip.duration <= 0 || clip.duration > limits.duration
       || !Number.isInteger(clip.shift) || Math.abs(clip.shift) > 24
       || typeof clip.includeBends !== "boolean" || typeof clip.keepRests !== "boolean"
       || (fromMidi && (!Number.isInteger(clip.bpm) || clip.bpm < 20 || clip.bpm > 240 || ![2, 3, 4].includes(clip.beatsPerBar)))
-      || !Array.isArray(clip.notes) || clip.notes.length === 0 || clip.notes.length > maxNotes) {
+      || !Array.isArray(clip.notes) || clip.notes.length === 0 || clip.notes.length > limits.notes) {
       throw new Error("Unrecognized audio study");
     }
     let previousEnd = 0;
@@ -160,7 +162,7 @@ const HarpAudioWorkshop = (() => {
         <p>Load a melody and see where it fits on your F♯ harp.</p></header>
       <section class="content-panel import-start" aria-labelledby="audio-source-title">
         <h2 id="audio-source-title">Choose a melody file</h2>
-        <p>Use clear solo audio (MP3 or WAV, up to 20 MB) or choose a pitched part from a MIDI file (up to 2 MB). Studies can be up to 2 minutes long.</p>
+        <p>Choose a clear solo MP3 or WAV up to ${maxDurationSeconds / 60} minutes and ${maxFileBytes / 1024 ** 2} MiB, or a MIDI file up to 2 MiB with a pitched part up to 2 minutes.</p>
         <div class="form-actions">
           <button type="button" class="button primary" id="choose-audio">Choose audio</button>
           <button type="button" class="button" id="choose-midi">Choose MIDI</button>
@@ -390,8 +392,8 @@ const HarpAudioWorkshop = (() => {
           status("No stable notes found. Try a clearer clip with one instrument.");
           return;
         }
-        if (result.notes.length > maxNotes) {
-          status("This recording has too many detected notes for one study. Try a shorter excerpt.");
+        if (result.notes.length > audioLimits.notes) {
+          status(`One audio study can hold ${audioLimits.notes.toLocaleString()} notes. Try a shorter excerpt.`);
           return;
         }
         const replacement = newDraft(file.name, result.duration, result.notes, "Audio study");
@@ -420,7 +422,7 @@ const HarpAudioWorkshop = (() => {
       const part = midiFile?.parts[Number(el("midi-part").value)];
       if (!part) return;
       const { duration, notes, simplified } = HarpMidi.melody(part);
-      if (!notes.length || !Number.isFinite(duration) || duration <= 0 || duration > maxDuration || notes.length > maxNotes) {
+      if (!notes.length || !Number.isFinite(duration) || duration <= 0 || duration > midiLimits.duration || notes.length > midiLimits.notes) {
         status("Choose a MIDI part with playable-length notes, up to 2 minutes and 500 notes.");
         return;
       }
@@ -471,7 +473,8 @@ const HarpAudioWorkshop = (() => {
     }
 
     function addNote() {
-      if (draft.notes.length >= maxNotes) {
+      const { notes } = draft.source === "midi" ? midiLimits : audioLimits;
+      if (draft.notes.length >= notes) {
         feedback("This study has reached the note limit.");
         return;
       }

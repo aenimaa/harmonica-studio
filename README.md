@@ -16,7 +16,7 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 | **Lessons** | Follow 18 sessions through foundations, core skills, expression, blues and repertoire. Save the self-check when you finish. Passing advances your place, and the review queue brings back earlier lessons. |
 | **Songs** | Play nine pieces, including *Hot Cross Buns*, *Amazing Grace*, *Rock Pulse*, *Sarı Gelin* and *Gol-e Gandom*. Tap a tab to hear it or loop part of a phrase. |
 | **Progress** | See your self-checks, practice notes and reviews. Export a JSON backup to move progress and saved studies to another device. |
-| **Tools** | Pull up the F♯ note map, follow the newcomer checklist, search the library or import a melody. |
+| **Tools** | Follow the newcomer checklist, search the library or import a melody. The **F♯** button in the header opens the note map. |
 
 **4↑** means blow into hole 4. **4↓** means draw through hole 4. A prime marks a semitone bend. Optional count-in, tempo steps and silent playback sit beside the note sequence. The synth models pitch and timing. Lesson references for a C harmonica use the same hole positions at a different pitch. [HOHNER tuning chart](https://hohner.de/fileadmin/documents/instruments/harmonicas/HOHNER-Tuningcharts-Marineband-1896.pdf#page=2)
 
@@ -28,7 +28,7 @@ Open the [GitHub Pages app](https://aenimaa.github.io/harmonica-studio/) on your
 
 - **iPhone Safari** · Use **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
 - **Android Chrome** · Open the **⋮** menu and select **Install app** or **Add to Home screen**.
-- Launch the home-screen icon while online and go to **Tools → Install & offline**. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. External references still open online.
+- Launch the home-screen icon while online and open **Install & offline** using the download icon beside **F♯**. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. External references still open online.
 
 **Try a listening exercise.** In the *Hot Cross Buns* lesson, choose **Recall the opening → Match by ear**. Listen to three notes, tap the hole and breath for each, then check and reveal. Replay keeps your choices. When a separate opening review is due, try the tab from memory at your saved tempo and log your first attempt.
 
@@ -42,7 +42,7 @@ Go to **Tools → Import audio or MIDI** and follow the same editor workflow for
 
 | Choose | Review and fit | Save and practice |
 |---|---|---|
-| An MP3 or WAV with one clear melody, up to 2 minutes and 20 MiB. **Try a sample** supplies a generated melody. | Play the source, jump to a row, fix pitches or times and check the exact F♯ fit. **Best fit** tries transpositions up to two octaves away. | Save as a songbook study with phrase loops. Edit it later, or archive it and restore it from the songbook. |
-| A `.mid` or `.midi` file (format 0 or 1). Pick one pitched part if there are several. | The importer keeps the highest note at simultaneous starts and shortens overlaps to make one melodic line. | Choose **Download MIDI** on a song or study to export the tab at the current tempo. |
+| An MP3 or WAV with one clear melody, up to 4 minutes and 60 MiB. **Try a sample** supplies a generated melody. | Play the source, jump to a row, fix pitches or times and check the exact F♯ fit. **Best fit** tries transpositions up to two octaves away. | Save as a songbook study with phrase loops. Edit it later, or archive it and restore it from the songbook. |
+| A `.mid` or `.midi` file (format 0 or 1, up to 2 MiB). Pick one pitched part up to 2 minutes. | The importer keeps the highest note at simultaneous starts and shortens overlaps to make one melodic line. | Choose **Download MIDI** on a song or study to export the tab at the current tempo. |
 
 Audio and MIDI are processed on the device. Review detected notes before saving. Slides, fast ornaments and chords can make the pitch detector lose notes. Imported studies save the notes and timing, and the original audio stays available during the import session. MIDI uses the bundled [Tone.js MIDI library](https://github.com/Tonejs/Midi).

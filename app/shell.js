@@ -55,16 +55,19 @@ const HarpShell = (() => {
         <details class="tools-menu">
           <summary>Tools</summary>
           <div class="tools-links">
-            <a href="${app}#map" data-nav="map">F♯ note map</a>
             <a href="${app}#import" data-nav="import">Import audio or MIDI</a>
             <a href="library.html" data-nav="library">Search library</a>
             <a href="${app}#onboarding" data-nav="onboarding">Getting started</a>
-            ${globalThis.HarpOffline?.available ? `<a href="${app}#offline" data-nav="offline">Install &amp; offline</a>` : ""}
           </div>
         </details>
       </nav>
       <div class="header-controls">
-        <a class="instrument-key" href="${app}#map" aria-label="Open F-sharp instrument note map" title="Marine Band Crossover · F♯">F♯</a>
+        <a class="header-shortcut" href="${app}#map" data-nav="map" aria-label="Open F-sharp instrument note map" title="F♯ note map">F♯</a>
+        ${globalThis.HarpOffline?.available ? `<a class="header-shortcut" href="${app}#offline" data-nav="offline" aria-label="Install &amp; offline" title="Install &amp; offline">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>
+          </svg>
+        </a>` : ""}
         <label class="appearance"><span class="sr-only">Appearance</span>
           <select><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
         </label>

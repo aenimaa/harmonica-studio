@@ -1,7 +1,10 @@
 (() => {
   "use strict";
 
-  const limits = Object.freeze({ maxFileBytes: 20 * 1024 * 1024, maxDurationSeconds: 120 });
+  const maxFileMiB = 60;
+  const maxMinutes = 4;
+  const limits = Object.freeze({ maxFileBytes: maxFileMiB * 1024 ** 2, maxDurationSeconds: maxMinutes * 60 });
+  const durationError = () => new RangeError(`Choose audio no longer than ${maxMinutes} minutes.`);
   const ANALYSIS_RATE = 16000;
   const MIN_FREQUENCY = 80;
   const MAX_FREQUENCY = 3200;
@@ -58,7 +61,7 @@
 
       function metadata() {
         if (audio.duration > limits.maxDurationSeconds && Number.isFinite(audio.duration)) {
-          finish(new RangeError("Choose audio no longer than 2 minutes."));
+          finish(durationError());
         } else if (audio.duration > 0 && Number.isFinite(audio.duration)) {
           finish();
         }
@@ -106,7 +109,7 @@
       throw new TypeError("Choose a nonempty audio file.");
     }
     if (file.size > limits.maxFileBytes) {
-      throw new RangeError("Choose an audio file no larger than 20 MB.");
+      throw new RangeError(`Choose an audio file no larger than ${maxFileMiB} MiB.`);
     }
     const OfflineContext = globalThis.OfflineAudioContext || globalThis.webkitOfflineAudioContext;
     if (!OfflineContext || typeof Audio !== "function") {
@@ -129,7 +132,7 @@
     }
     checkAbort(signal);
     if (decoded.duration > limits.maxDurationSeconds) {
-      throw new RangeError("Choose audio no longer than 2 minutes.");
+      throw durationError();
     }
     if (decoded.numberOfChannels > 2) {
       throw new Error("Choose mono or stereo audio.");
@@ -254,7 +257,7 @@
     }
     const duration = samples.length / sampleRate;
     if (duration > limits.maxDurationSeconds) {
-      throw new RangeError("Choose audio no longer than 2 minutes.");
+      throw durationError();
     }
 
     const report = progressReporter(onProgress);
