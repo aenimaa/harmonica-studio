@@ -1,0 +1,48 @@
+<p align="center"><img src="icons/harp-192.png" width="64" alt=""></p>
+
+# Harmonica Studio
+
+A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F♯. Follow the highlighted hole, see when to blow or draw, and loop a phrase at your own tempo.
+
+**[Open the app](https://aenimaa.github.io/harmonica-studio/)** · [Start the first lesson](https://aenimaa.github.io/harmonica-studio/#practice) · [Browse the library](https://aenimaa.github.io/harmonica-studio/library.html) · [Install on your phone](#install-and-practice-offline)
+
+![Hot Cross Buns in Harmonica Studio, with hole 4 highlighted for a draw, playback and tempo controls, and a row of numbered tabs.](docs/images/practice.webp)
+
+## From a first note to a whole tune
+
+| In the app | What you do |
+|---|---|
+| **Practice** | Start with **Your first clean note**. Hold 4 blow, switch to 4 draw, then move to 5 in a short warm-up. Practice resumes your saved lesson. |
+| **Lessons** | Follow 18 sessions through foundations, core skills, expression, blues and repertoire. Save the self-check when you finish. Passing advances your place, and the review queue brings back earlier lessons. |
+| **Songs** | Play nine pieces, including *Hot Cross Buns*, *Amazing Grace*, *Rock Pulse*, *Sarı Gelin* and *Gol-e Gandom*. Tap a tab to hear it or loop part of a phrase. |
+| **Progress** | See your self-checks, practice notes and reviews. Export a JSON backup to move progress and saved studies to another device. |
+| **Tools** | Pull up the F♯ note map, follow the newcomer checklist, search the library or import a melody. |
+
+**4↑** means blow into hole 4. **4↓** means draw through hole 4. A prime marks a semitone bend. Optional count-in, tempo steps and silent playback sit beside the note sequence. The synth models pitch and timing. Lesson references for a C harmonica use the same hole positions at a different pitch. [HOHNER tuning chart](https://hohner.de/fileadmin/documents/instruments/harmonicas/HOHNER-Tuningcharts-Marineband-1896.pdf#page=2)
+
+## Install and practice offline
+
+<img src="docs/images/phone.webp" width="245" align="right" alt="The dark-theme Match by ear exercise on a phone, with replay and hole and breath choices.">
+
+Open the [GitHub Pages app](https://aenimaa.github.io/harmonica-studio/) on your phone.
+
+- **iPhone Safari** · Use **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
+- **Android Chrome** · Open the **⋮** menu and select **Install app** or **Add to Home screen**.
+- Launch the home-screen icon while online and go to **Tools → Install & offline**. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. External references still open online.
+
+**Try a listening exercise.** In the *Hot Cross Buns* lesson, choose **Recall the opening → Match by ear**. Listen to three notes, tap the hole and breath for each, then check and reveal. Replay keeps your choices. When a separate opening review is due, try the tab from memory at your saved tempo and log your first attempt.
+
+On a computer, open a local copy of `index.html` in Chrome or Edge. Use the header to choose **System**, **Light** or **Dark**. Progress belongs to the current browser and address, so export a backup before moving between a local copy and Pages.
+
+<br clear="all">
+
+## Bring your own melody
+
+Go to **Tools → Import audio or MIDI** and follow the same editor workflow for both sources.
+
+| Choose | Review and fit | Save and practice |
+|---|---|---|
+| An MP3 or WAV with one clear melody, up to 2 minutes and 20 MiB. **Try a sample** supplies a generated melody. | Play the source, jump to a row, fix pitches or times and check the exact F♯ fit. **Best fit** tries transpositions up to two octaves away. | Save as a songbook study with phrase loops. Edit it later, or archive it and restore it from the songbook. |
+| A `.mid` or `.midi` file (format 0 or 1). Pick one pitched part if there are several. | The importer keeps the highest note at simultaneous starts and shortens overlaps to make one melodic line. | Choose **Download MIDI** on a song or study to export the tab at the current tempo. |
+
+Audio and MIDI are processed on the device. Review detected notes before saving. Slides, fast ornaments and chords can make the pitch detector lose notes. Imported studies save the notes and timing, and the original audio stays available during the import session. MIDI uses the bundled [Tone.js MIDI library](https://github.com/Tonejs/Midi).
