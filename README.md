@@ -12,7 +12,7 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 
 | In the app | What you do |
 |---|---|
-| **Practice** | Start with **Your first clean note**. Hold 4 blow, switch to 4 draw, then move to 5 in a short warm-up. Practice resumes your saved lesson. |
+| **Practice** | Start with **Your first clean note**. Hold 4 blow, switch to 4 draw, then move to 5 in a short warm-up. Practice reopens paused at your saved step and tempo. A preview keeps your place, even after a self-check. Choose **Make current** to switch lessons. |
 | **Lessons** | Follow 18 sessions through foundations, core skills, expression, blues and repertoire. Save the self-check when you finish. Passing advances your place, and the review queue brings back earlier lessons. |
 | **Songs** | Play nine pieces, including *Hot Cross Buns*, *Amazing Grace*, *Rock Pulse*, *Sarı Gelin* and *Gol-e Gandom*. Tap a tab to hear it or loop part of a phrase. |
 | **Progress** | See your self-checks, practice notes and reviews. Export a JSON backup to move progress and saved studies to another device. |

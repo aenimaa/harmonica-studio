@@ -11,137 +11,12 @@ const noteAction = (note) => direction(note.breath) + (note.bend ? " bend" : "")
 const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
-const mergeRecords = (a, b) => [...new Map([...a, ...b].map((record) => [JSON.stringify(record), record])).values()];
-const mergePieces = (a, b) => [...new Map([...a, ...b].map((piece) => [piece.id, piece])).values()];
+const { progress, lengths, recallLessonId, recallResults, parseProgress, saveProgress, passed, resumeLesson, dueReviews } = HarpProgress;
 const external = (title, href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`;
-const lengths = [5, 10, 20];
-const storageKey = "harmonica-studio-v1";
-const recallLessonId = "first-tune";
-const recallResults = { clean: "Clean on first try", cues: "Needed a cue on first try", revealed: "Revealed without scoring" };
 
 function localDay(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
 }
-
-function mergePhraseReviews(...lists) {
-  const firstByDay = new Map();
-  for (const attempt of lists.flat().sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
-    if (!firstByDay.has(attempt.day)) firstByDay.set(attempt.day, attempt);
-  }
-  return [...firstByDay.values()];
-}
-
-function parseProgress(text) {
-  const data = JSON.parse(text);
-  if (!data || ![1, 2].includes(data.version) || !lengths.includes(data.duration)
-    || (data.resume !== null && !byId(lessons, data.resume)) || !Array.isArray(data.records)) {
-    throw new Error("Unrecognized backup");
-  }
-  const records = data.records.map((record) => {
-    const lesson = record && byId(lessons, record.lesson);
-    if (!lesson || typeof record.date !== "string" || !Number.isFinite(Date.parse(record.date))
-      || !Number.isInteger(record.score) || record.score < 0 || record.score > lesson.check.total
-      || !Number.isInteger(record.bpm) || record.bpm < 30 || record.bpm > 200
-      || typeof record.note !== "string" || record.note.length > 500) throw new Error("Unrecognized practice entry");
-    return { lesson: record.lesson, date: record.date, score: record.score, bpm: record.bpm, note: record.note };
-  });
-  const phraseReviews = data.phraseReviews ?? [];
-  if (!Array.isArray(phraseReviews) || !phraseReviews.every((attempt) =>
-    attempt && typeof attempt.day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(attempt.day)
-    && typeof attempt.date === "string" && Number.isFinite(Date.parse(attempt.date))
-    && Number.isInteger(attempt.bpm) && attempt.bpm >= 30 && attempt.bpm <= 200
-    && typeof attempt.result === "string" && Object.hasOwn(recallResults, attempt.result))) throw new Error("Unrecognized opening review");
-  if (data.version === 2 && !Array.isArray(data.pieces)) throw new Error("Unrecognized study backup");
-  const pieces = (data.pieces || []).map(HarpAudioWorkshop.validateClip);
-  const archive = data.archived ?? [];
-  if (!Array.isArray(archive) || !archive.every((id) => typeof id === "string" && byId(pieces, id))) {
-    throw new Error("Unrecognized study archive");
-  }
-  return { version: 2, duration: data.duration, resume: data.resume, records, pieces, archived: [...new Set(archive)],
-    phraseReviews: mergePhraseReviews(phraseReviews.map(({ day, date, bpm, result }) => ({ day, date, bpm, result }))) };
-}
-
-let progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [] };
-let storageError = false;
-try {
-  const saved = localStorage.getItem(storageKey);
-  if (saved) progress = parseProgress(saved);
-} catch {
-  storageError = true;
-}
-
-const pendingStudies = new Map();
-const pendingArchivedImports = new Set();
-let pendingNewStudy = false;
-
-function saveProgress({ study, archiveChange, backup } = {}) {
-  if (study) {
-    pendingNewStudy ||= !byId(progress.pieces, study.id);
-    pendingStudies.set(study.id, study);
-  }
-
-  let saved = null;
-  let unreadable = false;
-  try {
-    const current = localStorage.getItem(storageKey);
-    if (current) saved = parseProgress(current);
-  } catch {
-    unreadable = true;
-  }
-
-  const storedPieces = saved?.pieces ?? [];
-  const existingPieces = mergePieces(progress.pieces, storedPieces);
-  const knownStored = new Set(storedPieces.map((piece) => piece.id));
-  if (backup) {
-    const known = new Set(existingPieces.map((piece) => piece.id));
-    for (const id of backup.archived) {
-      if (!known.has(id)) pendingArchivedImports.add(id);
-    }
-    const newDevice = !saved && !progress.records.length && !progress.phraseReviews.length && !existingPieces.length
-      && progress.resume === null && progress.duration === 10;
-    progress.records = mergeRecords(progress.records, backup.records);
-    progress.pieces = mergePieces(backup.pieces, existingPieces);
-    if (newDevice) {
-      progress.resume = backup.resume;
-      progress.duration = backup.duration;
-    }
-  } else progress.pieces = existingPieces;
-
-  progress.records = mergeRecords(saved?.records ?? [], progress.records);
-  progress.phraseReviews = mergePhraseReviews(saved?.phraseReviews ?? [], progress.phraseReviews, backup?.phraseReviews ?? []);
-  progress.pieces = mergePieces(progress.pieces, [...pendingStudies.values()]);
-  const archived = new Set(saved?.archived ?? progress.archived);
-  for (const id of pendingArchivedImports) {
-    if (!knownStored.has(id)) archived.add(id);
-  }
-  // Imported progress stays available for export even if browser storage is full.
-  progress.archived = [...archived];
-  if (archiveChange?.hide) archived.add(archiveChange.id);
-  else if (archiveChange) archived.delete(archiveChange.id);
-
-  if (unreadable) {
-    storageError = true;
-    return false;
-  }
-  try {
-    const snapshot = { ...progress, archived: [...archived] };
-    localStorage.setItem(storageKey, JSON.stringify(snapshot));
-    progress.archived = snapshot.archived;
-    pendingStudies.clear();
-    pendingArchivedImports.clear();
-    storageError = false;
-  } catch {
-    storageError = true;
-  }
-  if (!storageError && pendingNewStudy) {
-    pendingNewStudy = false;
-    HarpOnboarding.record("import");
-  }
-  return !storageError;
-}
-
-const passed = (lesson) => progress.records.some((entry) => entry.lesson === lesson.id && entry.score >= lesson.check.target);
-const resumeLesson = () => byId(lessons, progress.resume) || lessons.find((lesson) => !passed(lesson)) || lessons[0];
 
 let view = null;
 let closeWorkshop = null;
@@ -150,7 +25,6 @@ let cancelListening = null;
 let closeEarDrill = null;
 const library = () => [...songs, ...progress.pieces.map(HarpAudioWorkshop.toSong)];
 let showPitches = false;
-let reviewTempo = null;
 const engine = new HarmonicaPlayback({ onChange: renderPlayback });
 
 function renderSidebar(current) {
@@ -177,7 +51,9 @@ function renderSidebar(current) {
 function setRoute(focus = false) {
   const [route, id] = location.hash.slice(1).split("/");
   if (route === "main" && focus) return;
-  if (view && !view.isSong) reviewTempo = { lesson: view.entry.id, bpm: engine.state.bpm };
+  HarpProgress.refresh();
+  const review = route === "review" && view && !view.isSong && id === view.entry.id
+    ? { active: view.activeLesson, bpm: engine.state.bpm } : null;
   if (view?.tempoSteps) cancelTempoSteps();
   if (view?.range) engine.setLoop(view.fullLoop);
   if (view?.modelSettings) stopPhrasePlayback();
@@ -213,7 +89,7 @@ function setRoute(focus = false) {
   else if (activeTab === "offline") HarpOffline.render(main);
   else if (route === "map") renderMap();
   else if (route === "recall-opening") renderOpeningRecall();
-  else if (route === "review" || route === "recall") renderReview(lesson, route === "recall");
+  else if (route === "review" || route === "recall") renderReview(lesson, route === "recall", review);
   else {
     renderPractice(lesson, false);
     if (!route || route === "practice") renderOpeningReviewCard();
@@ -351,17 +227,34 @@ function renderMap() {
   updateMapSound();
 }
 
+function showSaveStatus() {
+  $("position-status").textContent = HarpProgress.storageError
+    ? "Kept in this tab. Export a backup from Progress before closing." : "";
+}
+
+function savePracticeSetting(change) {
+  saveProgress(change);
+  showSaveStatus();
+}
+
 function renderPractice(entry, isSong, openingReview = false) {
   main.replaceChildren($("practice-template").content.cloneNode(true));
-  view = { entry, isSong, openingReview, step: 0, events: [], preview: null, completedCycles: 0 };
+  const activeLesson = !isSong && entry === resumeLesson();
+  const position = activeLesson ? progress.position : null;
+  view = { entry, isSong, openingReview, activeLesson, step: 0, events: [], preview: null, completedCycles: 0 };
+  showSaveStatus();
   if (!isSong) HarpOnboarding.mount($("onboarding-launcher"));
-  if (isSong || entry !== resumeLesson()) {
+  if (!activeLesson) {
     const context = document.createElement("div");
     context.className = "lesson-context";
     if (openingReview) context.innerHTML = '<a href="#practice">← Back to practice</a>';
     else context.innerHTML = isSong ? '<a href="#songs">← All songs</a>'
-      : '<span>Lesson preview</span><a href="#practice">Back to saved lesson →</a>';
+      : '<span>Lesson preview</span><button type="button" class="text-button" id="use-lesson">Make current</button><a href="#practice">Back to saved lesson →</a>';
     $("lesson-meta").before(context);
+    if (!isSong) $("use-lesson").addEventListener("click", () => {
+      savePracticeSetting({ activate: { lesson: entry.id, step: view.step, bpm: engine.state.bpm } });
+      location.hash = "practice";
+    });
   }
   $("lesson-title").textContent = entry.title;
   $("lesson-goal").textContent = isSong ? entry.description : entry.goal;
@@ -391,13 +284,15 @@ function renderPractice(entry, isSong, openingReview = false) {
     view.preview = event;
     renderPlayback(engine.state);
   });
-  $("tempo").innerHTML = [...new Set([40, 50, entry.bpm, 80, 96, 112])].sort((a, b) => a - b)
+  const bpm = position?.bpm ?? entry.bpm;
+  $("tempo").innerHTML = [...new Set([40, 50, entry.bpm, bpm, 80, 96, 112])].sort((a, b) => a - b)
     .map((bpm) => `<option value="${bpm}">${bpm} BPM</option>`).join("");
-  $("tempo").value = String(entry.bpm);
-  $("tempo-target").value = String(Math.min(200, entry.bpm + 15));
-  engine.setTempo(entry.bpm);
+  $("tempo").value = String(bpm);
+  $("tempo-target").value = String(Math.min(200, bpm + 15));
+  engine.setTempo(bpm);
   $("tempo").addEventListener("change", (event) => {
     engine.setTempo(Number(event.target.value));
+    if (activeLesson) savePracticeSetting({ edit: { lesson: entry.id, bpm: engine.state.bpm } });
     HarpOnboarding.record("player");
   });
   $("count-in").value = engine.state.countInMode;
@@ -440,8 +335,7 @@ function renderPractice(entry, isSong, openingReview = false) {
   if (!isSong) {
     $("mobile-session").addEventListener("change", (event) => { location.hash = "lesson/" + event.target.value; });
     $("session-duration").addEventListener("change", (event) => {
-      progress.duration = Number(event.target.value);
-      saveProgress();
+      savePracticeSetting({ duration: Number(event.target.value) });
       renderSteps();
     });
     $("retry-cue").addEventListener("change", renderStepTip);
@@ -450,7 +344,7 @@ function renderPractice(entry, isSong, openingReview = false) {
       if (button) focusStep(Number(button.dataset.step));
     });
   }
-  openStep(0);
+  openStep(position?.step ?? 0);
 }
 
 function renderSteps() {
@@ -463,6 +357,7 @@ function renderSteps() {
 
 function focusStep(index) {
   openStep(index);
+  if (view.activeLesson) savePracticeSetting({ edit: { lesson: view.entry.id, step: index } });
   $("steps").querySelector("[aria-current]").focus();
 }
 
@@ -920,9 +815,11 @@ function renderTempoSteps(state) {
   if (status.textContent !== message) status.textContent = message;
 }
 
-function renderReview(lesson, scheduled) {
+function renderReview(lesson, scheduled, review) {
   const { total, target, instruction } = lesson.check;
-  main.innerHTML = heading(scheduled ? "Recall the lesson" : "How did it go?", lesson.title) + `
+  const activeCheck = !scheduled && review?.active !== false && lesson === resumeLesson();
+  const bpm = review?.bpm ?? (activeCheck ? progress.position?.bpm : null) ?? lesson.bpm;
+  main.innerHTML = heading(scheduled ? "Recall the lesson" : activeCheck ? "How did it go?" : "Lesson preview", lesson.title) + `
     <form class="content-panel review-form" id="review-form">
       <h2>Try it from memory</h2><p>${instruction}</p>
       <fieldset><legend>Clean attempts out of ${total}</legend><div class="score-options">
@@ -938,40 +835,19 @@ function renderReview(lesson, scheduled) {
     event.preventDefault();
     const score = Number(new FormData(event.currentTarget).get("score"));
     const next = lessons[lessons.indexOf(lesson) + 1];
-    const bpm = reviewTempo && reviewTempo.lesson === lesson.id ? reviewTempo.bpm : lesson.bpm;
-    progress.records.push({ lesson: lesson.id, date: new Date().toISOString(), score, bpm, note: $("practice-note").value.trim() });
-    if (!scheduled) progress.resume = score >= target && next ? next.id : lesson.id;
-    const stored = saveProgress();
+    const record = { lesson: lesson.id, date: new Date().toISOString(), score, bpm, note: $("practice-note").value.trim() };
+    const stored = saveProgress({ record, activeCheck });
     if (stored) HarpOnboarding.record("lesson");
     event.currentTarget.querySelectorAll("input, textarea, button").forEach((control) => { control.disabled = true; });
     $("review-message").textContent = stored
       ? (score >= target ? "Saved. You met this session’s target." : "Saved. Try the lesson again when you’re ready.")
       : "Saved for this tab. Export a backup from the practice log before closing.";
-    $("review-next").innerHTML = (!scheduled && score >= target && next ? `<a class="button primary" href="#lesson/${next.id}">Next session →</a>` : "")
+    $("review-next").innerHTML = (activeCheck && score >= target && next && progress.resume === next.id
+      ? `<a class="button primary" href="#lesson/${next.id}">Next session →</a>`
+      : '<a class="button" href="#practice">Back to saved lesson →</a>')
       + '<a class="button" href="#progress">View log</a>';
     renderSidebar(lesson.id);
   });
-}
-
-function dueReviews(records, now = Date.now()) {
-  return lessons.flatMap((lesson) => {
-    const recentDays = new Map();
-    for (const entry of records) {
-      if (entry.lesson !== lesson.id) continue;
-      const date = new Date(entry.date);
-      date.setHours(0, 0, 0, 0);
-      if (!recentDays.has(date.getTime())) recentDays.set(date.getTime(), entry);
-    }
-    const days = [...recentDays.values()];
-    if (!days.length) return [];
-    const firstMiss = days.findIndex((entry) => entry.score < lesson.check.target);
-    const streak = firstMiss < 0 ? days.length : firstMiss;
-    const gap = [1, 1, 3, 7, 14][Math.min(4, streak)];
-    const target = new Date(days[0].date);
-    target.setHours(0, 0, 0, 0);
-    const due = target.setDate(target.getDate() + gap);
-    return due <= now ? [{ lesson, due, bpm: days[0].bpm }] : [];
-  }).sort((a, b) => a.due - b.due);
 }
 
 function sortedPractice() {
@@ -1002,7 +878,7 @@ function revealOpening(attempt, stored, focus = false) {
 function renderOpeningRecall() {
   const previous = todayOpening();
   if (previous) {
-    revealOpening(previous, !storageError);
+    revealOpening(previous, !HarpProgress.storageError);
     return;
   }
   const review = openingDue();
@@ -1025,8 +901,7 @@ function renderOpeningRecall() {
   function finish(result) {
     const now = new Date();
     const attempt = { day: localDay(now), date: now.toISOString(), bpm: review.bpm, result };
-    progress.phraseReviews = mergePhraseReviews(progress.phraseReviews, [attempt]);
-    const stored = saveProgress();
+    const stored = saveProgress({ opening: attempt });
     revealOpening(todayOpening() ?? attempt, stored, true);
   }
   $("opening-review").addEventListener("submit", (event) => {
@@ -1064,7 +939,7 @@ function renderProgress() {
       <div class="form-actions"><button class="button" id="export" type="button">Export progress</button>
         <button class="button" id="import" type="button">Import progress</button>
         <input id="import-file" type="file" accept=".json,application/json" hidden></div>
-      <p id="storage-message" role="status">${storageError ? "Browser storage is unavailable. Export before closing this tab." : ""}</p>
+      <p id="storage-message" role="status">${HarpProgress.storageError ? "Browser storage is unavailable. Export before closing this tab." : ""}</p>
     </section>`;
   $("export").addEventListener("click", () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" }));
