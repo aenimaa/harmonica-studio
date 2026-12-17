@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="app/audio-workshop-sync.css">
   <link rel="stylesheet" href="app/listening-drill.css">
   <link rel="stylesheet" href="app/songbook.css">
+  <link rel="stylesheet" href="app/focus-player.css">
   <script defer src="app/expanded-curriculum.js"></script>
   <script defer src="app/curriculum.js"></script>
   <script defer src="app/playback.js"></script>
@@ -27,6 +28,7 @@
   <script defer src="app/songbook.js"></script>
   <script defer src="app/offline.js"></script>
   <script defer src="app/progress.js"></script>
+  <script defer src="app/focus-player.js"></script>
   <script defer src="app/studio.js"></script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/harp-180.png">
@@ -69,20 +71,16 @@
         <div id="tip-visual"></div>
       </details>
     </section>
-    <section class="content-panel foundation-drill" id="foundation-drill" aria-labelledby="foundation-title" hidden>
-      <div><h2 id="foundation-title"></h2><p id="foundation-cue"></p></div>
-      <button class="button" type="button" id="foundation-toggle">Play drill</button>
-      <div id="foundation-beats" aria-label="Drill counts" role="group"></div>
-    </section>
+    <button class="button" type="button" id="foundation-toggle" hidden>Play drill</button>
     <div id="listening-drill" hidden></div>
     <section class="move-example" id="move-example" aria-labelledby="move-example-title" hidden></section>
     <section class="content-panel phrase-guide" id="phrase-guide" aria-labelledby="phrase-guide-title" hidden>
       <h2 id="phrase-guide-title">Learn the opening</h2>
       <p id="phrase-guide-tip" role="status"></p>
-      <div class="form-actions" id="phrase-guide-actions" role="group" aria-label="Opening phrase practice">
-        <button class="button toggle" type="button" data-guide="hear">Hear the model</button>
-        <button class="button toggle" type="button" data-guide="try">Try with cues</button>
-        <button class="button toggle" type="button" data-guide="memory">Try from memory</button>
+      <div class="form-actions" id="phrase-guide-actions" role="group" aria-label="Practice modes">
+        <button class="button toggle" type="button" data-guide="hear" title="Listen to one pass with sound">Hear it</button>
+        <button class="button toggle" type="button" data-guide="try" title="Play along with silent cues">Follow</button>
+        <button class="button toggle" type="button" data-guide="memory" title="Try from memory with the notes hidden">Recall</button>
         <button class="button toggle" type="button" data-guide="ear">Match by ear</button>
       </div>
       <button class="button" type="button" data-guide="try" id="phrase-guide-reveal" hidden>Reveal the tab</button>

@@ -10,6 +10,8 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 
 ## From a first note to a whole tune
 
+In lessons 1–4, tap **Hear it** to listen once. Choose **Follow** to play along with silent highlights, then **Recall** to hide the tab. Reveal it when you’re ready to check. Each mark below a note shows a count.
+
 | In the app | What you do |
 |---|---|
 | **Practice** | Start with **Your first clean note**. Hold 4 blow, switch to 4 draw, then move to 5 in a short warm-up. Practice reopens paused at your saved step and tempo. A preview keeps your place, even after a self-check. Choose **Make current** to switch lessons. |
@@ -18,7 +20,7 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 | **Progress** | See your self-checks, practice notes and reviews. Export a JSON backup to move progress and saved studies to another device. |
 | **Tools** | Follow the newcomer checklist, search the library or import a melody. The **F♯** button in the header opens the note map. |
 
-**4↑** means blow into hole 4. **4↓** means draw through hole 4. A prime marks a semitone bend. Optional count-in, tempo steps and silent playback sit beside the note sequence. The synth models pitch and timing. Lesson references for a C harmonica use the same hole positions at a different pitch. [HOHNER tuning chart](https://hohner.de/fileadmin/documents/instruments/harmonicas/HOHNER-Tuningcharts-Marineband-1896.pdf#page=2)
+**4↑** means blow into hole 4. **4↓** means draw through hole 4. A prime marks a semitone bend. Open **Practice tools** for count-in, looping and tempo steps. The synth models pitch and timing. Lesson references for a C harmonica use the same hole positions at a different pitch. [HOHNER tuning chart](https://hohner.de/fileadmin/documents/instruments/harmonicas/HOHNER-Tuningcharts-Marineband-1896.pdf#page=2)
 
 ## Install and practice offline
 

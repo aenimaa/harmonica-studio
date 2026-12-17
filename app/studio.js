@@ -67,6 +67,7 @@ function setRoute(focus = false) {
   closeOnboarding?.();
   closeOnboarding = null;
   engine.stop();
+  main.classList.remove("focus-session", "no-tab");
 
   const activeTab = ({ song: "songs", songs: "songs", curriculum: "curriculum", import: "import", map: "map",
     progress: "progress", recall: "progress", "recall-opening": "progress", onboarding: "onboarding",
@@ -268,6 +269,7 @@ function renderPractice(entry, isSong, openingReview = false) {
        <label><select aria-label="Session length" id="session-duration">${lengths.map((length) => `<option value="${length}" ${length === progress.duration ? "selected" : ""}>${length} min</option>`).join("")}</select></label>`;
   $("steps").hidden = isSong;
   $("prompt").hidden = isSong;
+  if (!isSong) view.focus = HarpFocusPlayer.mount(main, entry);
   $("harp").innerHTML = harpMarkup(showPitches);
   const labelPitchToggle = () => {
     $("pitch-toggle").textContent = showPitches ? "Hide note map" : "Show note map";
@@ -379,14 +381,17 @@ function renderStepTip() {
 }
 
 function renderPhraseGuide(mode = "") {
-  const enabled = !view.isSong && view.entry.id === recallLessonId && view.step === 0;
-  const recalled = enabled && mode === "memory";
-  const matching = enabled && mode === "ear";
+  $("reference-panel").hidden = !view.hasReferences;
+  if (!view.focus) return;
+  const opening = view.entry.id === recallLessonId && view.step === 0;
+  const recalled = mode === "memory";
+  const matching = mode === "ear";
   const withoutTab = recalled || matching;
-  view.guideMode = enabled ? mode : "";
+  view.guideMode = mode;
   closeEarDrill?.();
   closeEarDrill = null;
-  $("phrase-guide").hidden = !enabled;
+  view.focus.hideNotes(withoutTab);
+  $("phrase-guide").hidden = false;
   $("practice-bench").hidden = withoutTab;
   $("practice-player").hidden = withoutTab;
   $("prompt").hidden = view.isSong || withoutTab;
@@ -394,15 +399,18 @@ function renderPhraseGuide(mode = "") {
   $("phrase-guide-actions").hidden = withoutTab;
   $("phrase-guide-reveal").hidden = !recalled;
   $("ear-guide").hidden = !matching;
-  $("phrase-guide-title").textContent = matching ? "Match by ear" : "Learn the opening";
+  $("phrase-guide-title").textContent = matching ? "Match by ear" : recalled ? "Your turn" : "Practice modes";
+  $("phrase-guide-title").classList.toggle("sr-only", !withoutTab);
+  $("phrase-guide-tip").classList.toggle("sr-only", !withoutTab);
   $("phrase-guide-tip").hidden = matching;
   const prompts = {
-    hear: "Listen to the opening and watch the holes.",
-    try: "Play the opening on your harp. Use the highlighted holes as a guide.",
-    memory: "Play the opening from memory. Reveal the tab to check what you remembered."
+    hear: "Listen and watch the highlighted holes.",
+    try: "Follow the highlights on your harp. The sound is off for this pass.",
+    memory: "Play the pattern from memory, then reveal the tab to check."
   };
   $("phrase-guide-tip").textContent = prompts[mode] || "Listen, play along, then try it from memory.";
   $("phrase-guide-actions").querySelectorAll("[data-guide]").forEach((button) => {
+    button.hidden = button.dataset.guide === "ear" && !opening;
     button.setAttribute("aria-pressed", String(button.dataset.guide === mode));
   });
   if (matching) {
@@ -412,22 +420,26 @@ function renderPhraseGuide(mode = "") {
 }
 
 function choosePhraseGuide(button) {
-  const mode = button.dataset.guide;
-  if (view.range) applyRange(null);
+  const reveal = button.id === "phrase-guide-reveal" || button.id === "ear-back";
+  const mode = reveal ? "" : button.dataset.guide;
+  cancelListening?.();
+  if (mode === "ear" && view.range) applyRange(null);
   view.rangeDraft = null;
   renderRangeControls();
   cancelTempoSteps();
   stopPhrasePlayback();
+  view.preview = null;
   renderPhraseGuide(mode);
-  if (mode === "hear") {
+  if (mode === "hear" || mode === "try") {
     const { loop, muted } = engine.state;
     view.modelSettings = { loop, muted };
-    engine.setMuted(false);
+    engine.setMuted(mode === "try");
     engine.setLoop(false);
     void togglePlay();
   } else if (mode === "memory") {
     $("phrase-guide-reveal").focus();
-  } else if (button.id === "phrase-guide-reveal" || button.id === "ear-back") {
+  } else if (reveal) {
+    renderPlayback(engine.state);
     $("phrase-guide-actions").querySelector('[data-guide="try"]').focus();
   }
 }
@@ -436,8 +448,10 @@ function restoreModelSettings() {
   const settings = view?.modelSettings;
   if (!settings) return;
   view.modelSettings = null;
+  renderPhraseGuide();
   engine.setMuted(settings.muted);
   engine.setLoop(settings.loop);
+  renderTempoSteps(engine.state);
 }
 
 function stopPhrasePlayback() {
@@ -445,42 +459,10 @@ function stopPhrasePlayback() {
   restoreModelSettings();
 }
 
-function renderFoundationDrill(drill) {
-  $("foundation-drill").hidden = !drill;
-  if (!drill) {
-    $("foundation-beats").replaceChildren();
-    return;
-  }
-  $("foundation-title").textContent = drill.title;
-  $("foundation-cue").textContent = drill.cue;
-  let beat = 0;
-  $("foundation-beats").innerHTML = drill.phrase.events.map((note) => {
-    const style = note.midi === null ? "rest" : note.breath;
-    const label = style === "rest" ? "Rest" : `${tab(note)} ${noteAction(note)}`;
-    const counts = Array.from({ length: note.beats }, (_, index) =>
-      `<span class="foundation-count" data-drill-beat="${beat++}">${index + 1}</span>`).join("");
-    return `<div class="foundation-group ${style}" style="--counts: ${note.beats}">
-      <span class="foundation-label">${label}</span><div class="foundation-counts">${counts}</div></div>`;
-  }).join("");
-}
-
-function markFoundationBeat(beat, first) {
-  const rail = $("foundation-beats");
-  if (!rail.firstChild) return;
-  const previous = rail.querySelector("[aria-current]");
-  const offset = view.events.slice(0, first).reduce((sum, note) => sum + note.beats, 0);
-  const next = view.drillActive && beat !== null && !view.preview
-    ? rail.querySelector(`[data-drill-beat="${offset + beat}"]`) : null;
-  if (previous === next) return;
-  previous?.removeAttribute("aria-current");
-  next?.setAttribute("aria-current", "step");
-}
-
 function openStep(index) {
   view.step = index;
   const { entry, isSong } = view;
   const step = isSong ? entry : entry.steps[index];
-  renderFoundationDrill(step.drill);
   if (!isSong) {
     renderSteps();
     $("step-title").textContent = step.title;
@@ -533,7 +515,7 @@ function loadPhrase(index, drill = false) {
   view.rangeDraft = null;
   const group = view.isSong ? view.entry : view.entry.steps[view.step];
   view.drillActive = drill && Boolean(group.drill);
-  $("foundation-toggle").textContent = view.drillActive ? "Back to lesson pattern" : "Play drill";
+  view.focus?.showStep(group, view.drillActive);
   const phrases = view.drillActive ? [group.drill.phrase] : index < 0 ? group.phrases : [group.phrases[index]];
   view.preview = null;
   view.events = phrases.flatMap((phrase, phraseIndex) => phrase.events.map((note, i) => ({
@@ -547,6 +529,7 @@ function loadPhrase(index, drill = false) {
     return `<button class="note-tile ${isRest ? "rest" : note.breath} ${note.phraseEnd ? "break" : ""}" type="button" data-note="${i}" aria-label="${label}, ${beatLabel} ${beatLabel === 1 ? "beat" : "beats"}">
       <b aria-hidden="true">${tab(note)}</b><small aria-hidden="true">${isRest ? "Rest" : noteName(note.midi)}</small>${length}</button>`;
   }).join("");
+  view.focus?.drawRhythm(view.events, view.drillActive);
   $("playback-message").textContent = "";
   loadCurrentPhrase();
   renderRangeControls();
@@ -572,11 +555,11 @@ function renderPlayback(state) {
   const first = view.range?.start ?? 0;
   const last = view.range?.end ?? view.events.length - 1;
   const active = view.preview || view.events[index];
-  markFoundationBeat(state.beat, first);
   const next = counting ? active : index < last ? view.events[index + 1] : state.loop ? view.events[first] : null;
   showNote($("cue"), $("harp"), counting ? null : active);
   if (counting) $("cue").textContent = `${state.countIn} of ${state.countInTotal}`;
   $("cue-label").textContent = counting ? "COUNT-IN" : view.preview ? "NOTE PREVIEW" : "CURRENT NOTE";
+  view.focus?.updateBeat(state, index, first, last, view.preview);
   $("next-note").innerHTML = next
     ? `NEXT NOTE<b>${next.midi === null ? "Rest" : `${tab(next)} · ${noteAction(next)}`}</b>` : "";
   const track = $("lane");
@@ -662,7 +645,7 @@ function loadCurrentPhrase() {
   const start = range?.start ?? 0;
   const startsPhrase = start === 0 || view.events[start - 1]?.phraseEnd;
   const pickup = startsPhrase ? entry.pickupBeats ?? 0 : 0;
-  engine.load(currentPhraseNotes(), { countInBeats: meter - pickup, trackBeats: view.drillActive });
+  engine.load(currentPhraseNotes(), { countInBeats: meter - pickup, trackBeats: Boolean(view.focus) });
 }
 
 function absoluteNoteIndex(index = engine.state.index) {
@@ -860,7 +843,8 @@ const todayOpening = () => progress.phraseReviews.find(({ day }) => day === loca
 function renderOpeningReviewCard() {
   const review = openingDue();
   if (!review || todayOpening()) return;
-  main.querySelector(".lesson-heading").insertAdjacentHTML("afterend", `
+  const anchor = main.querySelector(".focus-extras") || main.querySelector(".lesson-heading");
+  anchor.insertAdjacentHTML("afterend", `
     <section class="content-panel opening-card" aria-labelledby="opening-card-title">
       <div><h2 id="opening-card-title">Review · Hot Cross Buns opening</h2><p>${review.bpm} BPM · One phrase from memory</p></div>
       <a class="button" href="#recall-opening">Start review</a>

@@ -1,0 +1,369 @@
+/* Compact first four lessons. All other routes use the standard practice layout. */
+.layout:has(.focus-session) { padding-top: 21px; }
+.focus-session {
+  --gold: #ffce75;
+  --mint: #88e5d6;
+  --night: #192b3e;
+  --pad: clamp(14px, 2.4vw, 29px);
+  --deck: #fffefa;
+}
+[data-theme="dark"] .focus-session { --deck: #1b2331; }
+.focus-session .lesson-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-bottom: 14px;
+}
+.focus-title { position: relative; min-width: 0; }
+.focus-title h1 { font-size: clamp(30px, 3.2vw, 44px); letter-spacing: -.05em; }
+.focus-session .lesson-meta { display: flex; margin: 0; gap: 6px; }
+.focus-session .lesson-meta span + span::before { padding-right: 6px; }
+.focus-session .lesson-meta select { min-height: 34px; border-radius: 8px; padding-inline: 8px; }
+.focus-session .lesson-context { margin: 0 0 6px; }
+.focus-session .lesson-context a { margin-left: auto; }
+.focus-session .lesson-context .text-button { color: var(--blue); }
+.focus-session .lesson-goal { margin: 0; }
+.focus-session #position-status { width: 100%; }
+.focus-session .step { padding: 6px 12px; min-height: 48px; }
+.focus-session .step[aria-current] small { color: var(--blue); }
+.focus-session .prompt {
+  align-items: center;
+  flex-wrap: nowrap;
+  min-height: 54px;
+  padding: 9px 2px;
+  gap: 12px;
+}
+.focus-session #step-cue { font-size: 15px; color: var(--ink); line-height: 1.4; }
+#foundation-toggle {
+  border-radius: 30px;
+  min-height: 36px;
+  background: var(--blue-wash);
+  border-color: var(--selection-line);
+  color: var(--blue);
+  padding: 5px 13px;
+}
+#foundation-toggle::before { content: "▶"; font-size: 10px; }
+#foundation-toggle[aria-pressed=true]::before { content: "↩"; font-size: 15px; }
+#foundation-toggle:hover { border-color: currentColor; }
+
+/* One instrument, one timeline, one transport. */
+.focus-deck {
+  border-radius: 20px;
+  background: var(--deck);
+  box-shadow: 0 10px 24px -8px #11243724, 0 1px 3px #16233414, inset 0 0 0 1px var(--line);
+}
+.focus-session .bench {
+  padding: 16px var(--pad) 9px;
+  background: radial-gradient(ellipse at 30% 0, #354f69 0%, #22354b 46%, #152234);
+  border-radius: 20px 20px 0 0;
+  box-shadow: none;
+}
+.focus-session .bench-header, .focus-session .bench-footer, .focus-session .harp-wrap {
+  max-width: 800px;
+  margin-inline: auto;
+}
+.focus-session .bench-header { min-height: 57px; }
+.focus-session #cue-label { display: block; text-transform: uppercase; }
+.focus-session .cue { font-size: 30px; gap: 8px; min-height: 35px; margin: 3px 0 0; align-items: center; }
+.focus-session .pitch-name { padding: 0; font-size: 15px; margin-left: 3px; }
+.focus-session .breath-symbol {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--night);
+  border-radius: 50%;
+  font: 800 24px/1 var(--sans);
+  background: var(--gold);
+}
+.focus-session .bench:has(.hole.selected.draw) .breath-symbol { background: var(--mint); }
+.focus-session .harp-wrap { margin-block: 11px 14px; }
+.focus-session .shell { padding: 10px 15px 7px; border-radius: 13px; }
+.focus-session .holes { gap: clamp(3px,.5vw,7px); padding: 3px; }
+.focus-session .hole {
+  aspect-ratio: auto;
+  height: clamp(35px, 3.2vw, 45px);
+  font-size: clamp(14px, 1.6vw, 21px);
+  color: #e0e9fa;
+  background: #182638;
+  border-color: #3e4e63;
+}
+.focus-session .hole:hover { background: #40506a; }
+.focus-session .hole.anchor { border-color: #c7ac7a; }
+.focus-session .hole.selected {
+  color: #152537;
+  background: var(--lit, var(--gold));
+  box-shadow: 0 0 0 2px #121e2f, 0 0 11px var(--lit, var(--gold));
+  border: 1px solid #fff9;
+  font-size: clamp(18px, 2vw, 26px);
+}
+.focus-session .hole.draw { --lit: var(--mint); }
+.focus-session .harplabel { margin-top: 4px; font-size: 8px; }
+.focus-session .bench-footer { margin-top: 3px; }
+.focus-session .legend { color: #dce5f1; font-size: 12px; }
+.focus-session .legend-icon { background: var(--gold); border: none; color: var(--night); }
+.focus-session .legend-icon.draw { background: var(--mint); }
+.focus-controls { min-width: 0; padding: 15px var(--pad) 14px; }
+.focus-session .player, .focus-session .phrase-guide {
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* The strip follows the active note horizontally. Beat ticks reflect the
+   actual event lengths and keep half-beat attacks separate. */
+.focus-session .lane {
+  margin: -4px -4px 10px;
+  padding: 5px;
+  gap: 7px;
+  flex-wrap: nowrap;
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--selection-line) transparent;
+}
+.focus-session .note-tile {
+  flex: var(--duration) 0 0;
+  min-width: 42px;
+  min-height: 61px;
+  border-radius: 10px;
+  padding: 5px 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  background: var(--paper);
+  color: var(--muted);
+  border-color: var(--line);
+}
+.focus-session .note-tile.blow { color: var(--blue); background: var(--blue-wash); border-color: var(--selection-line); }
+.focus-session .note-tile.draw { color: #06594e; background: #def6ef; border-color: #82b8af; }
+[data-theme=dark] .focus-session .note-tile.draw { color: #a7f2e4; background: #1a3e40; border-color: #527d79; }
+.focus-session .note-tile.rest { border-color: var(--control-line); }
+.focus-session .note-tile[aria-current] { color: white; background: var(--fill); border-color: transparent; box-shadow: 0 0 0 2px var(--deck), 0 0 0 4px var(--fill); }
+.focus-session .note-tile.draw[aria-current] { background: #08665b; color: white; box-shadow: 0 0 0 2px var(--deck), 0 0 0 4px #198a7c; }
+.focus-session .note-tile.rest[aria-current] { background: #58647b; border-color: #fff9; }
+.focus-session .note-tile.range-member { border: 2px solid #cc8e20; }
+.focus-session .note-tile b { font-size: 20px; letter-spacing: -.04em; }
+.focus-session .note-tile.rest b { margin-block: auto; font: 650 13px/1.6 var(--sans); }
+.focus-session .note-tile small:not(.length) { align-self: center; font-size: 11px; }
+.focus-session .note-tile.rest small, .focus-session .note-tile .length { display: none; }
+.focus-session .note-tile:focus-visible { outline-offset: -4px; outline: 2px solid currentColor; }
+.focus-session .note-tile:hover { border-color: currentColor; }
+.beat-marks { display: flex; width: 100%; gap: 4px; }
+.focus-session .half-beat .beat-marks { width: 50%; }
+.beat-marks span { flex: 1; font: 700 10px/1.3 var(--mono); }
+.beat-marks span::after { content: ""; display: block; border-radius: 4px; height: 4px; background: currentColor; opacity: .33; }
+.beat-marks [aria-current]::after { background: var(--gold); opacity: 1; }
+.focus-session .transport {
+  display: grid;
+  grid-template-columns: minmax(112px, 1fr) auto auto;
+  padding: 0;
+  gap: 12px;
+  margin: 0;
+  border: 0;
+}
+.focus-session .transport .button, .focus-session #tempo { min-height: 46px; border-radius: 10px; }
+.focus-session .transport .play { min-width: 0; font-size: 16px; border-color: #e9b55d; letter-spacing: -.015em; }
+.focus-session .transport .icon-button { min-width: 46px; border-color: var(--line); background: var(--deck); }
+.focus-session .transport .tempo { font-size: 0; gap: 0; }
+.focus-session #tempo { font: 650 14px var(--sans); border-color: var(--line); padding-inline: 13px; }
+.focus-session #phrase-guide-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin: 11px 0 0; }
+.focus-session .phrase-guide .toggle {
+  flex: 1;
+  padding: 4px;
+  min-width: 0;
+  min-height: 38px;
+  border-color: transparent;
+  color: var(--muted);
+  background: transparent;
+  gap: 8px;
+}
+.focus-session .phrase-guide .toggle:is(:hover,[aria-pressed=true]) { color: var(--blue); background: var(--blue-wash); }
+.focus-session .toggle svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.focus-session.no-tab .phrase-guide { padding: 22px 4px; text-align: center; }
+.focus-session.no-tab .steps { margin-bottom: 12px; }
+.focus-session.no-tab .step { text-align: center; min-height: 36px; }
+.focus-session.no-tab [data-ear-actions] { justify-content: center; }
+.focus-session.no-tab #phrase-guide-tip { margin: 10px 0 18px; }
+.focus-session.no-tab #phrase-guide-reveal { background: var(--fill); color: white; }
+.focus-session.no-tab :is(#move-example,#listening-drill,.step b) { display: none; }
+
+.focus-extras { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 22px; margin: 14px 0; }
+.focus-extras summary { padding: 10px 0; }
+.focus-extras .practice-tools, .focus-extras .lesson-action { margin: 0; }
+.focus-extras .lesson-action { margin-left: auto; }
+.focus-extras .lesson-action .button { border: 0; background: transparent; color: var(--blue); padding-inline: 4px; }
+.focus-extras .lesson-action a.primary { color: white; background: var(--fill); padding-inline: 14px; }
+.focus-extras details[open] { flex: 100%; max-width: none; min-width: 0; padding: 5px 15px 15px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+.focus-extras .toggles { margin: 0; }
+.focus-extras .practice-tools-row { align-items: center; }
+.focus-extras .player-heading:has(#phrase-control[hidden]) { display: none; }
+.focus-extras .phrase-control { margin-top: 8px; }
+.focus-session #onboarding-launcher { margin-top: 18px; }
+.focus-session .onboarding-launcher { display: flex; }
+.focus-session #reference-panel { margin-top: 10px; }
+.focus-session #reference-panel summary { padding-bottom: 6px; }
+
+@media (min-width: 1000px) {
+  .focus-controls { max-width: calc(800px + 2 * var(--pad)); margin-inline: auto; }
+}
+@media (max-width: 999px) {
+  .focus-session .session-meta + .session-meta { display: none; }
+  .focus-session .step { padding-inline: 8px; }
+  .focus-session .cue { font-size: 24px; }
+}
+@media (max-width: 735px), (max-height: 500px), (min-width: 800px) and (max-height: 680px) {
+  .focus-title h1 { padding-right: 20px; }
+  .focus-title::after { content: ""; position: absolute; top: 37%; right: 3px; width: 7px; height: 7px; transform: rotate(45deg); border: solid var(--blue); border-width: 0 2px 2px 0; }
+  .focus-title:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+  .focus-title .mobile-sessions { display: flex; position: absolute; inset: -5px 0; z-index: 1; }
+  .focus-title select { width: 100%; max-width: none; height: 100%; opacity: 0; margin: 0; }
+}
+@media (max-width: 735px) {
+  .layout:has(.focus-session) { padding-top: 15px; }
+  .focus-session .lesson-heading { flex-wrap: nowrap; gap: 5px; margin-bottom: 11px; }
+  .focus-title h1 { font-size: clamp(24px, 7.4vw, 32px); }
+  .focus-session .lesson-meta select { font: 650 12px var(--sans); padding-inline: 4px; margin: 0; }
+  .focus-session .lesson-heading:has(#position-status:not(:empty)) { flex-wrap: wrap; }
+  .focus-session .step { padding-inline: 6px; }
+  .focus-session .step b { font-size: 12px; }
+  .focus-session .prompt { gap: 8px; padding: 10px 0; }
+  .focus-session #step-cue { font-size: 14px; }
+  #foundation-toggle { font-size: 12px; padding-inline: 10px; }
+  .focus-session .bench { padding-top: 14px; padding-bottom: 7px; }
+  .focus-session .bench-header { min-height: 48px; }
+  .focus-session #cue-label { font-size: 10px; }
+  .focus-session .cue { min-height: 29px; gap: 6px; }
+  .focus-session .pitch-name { margin-left: 1px; font-size: 12px; }
+  .focus-session .breath-symbol { width: 25px; height: 25px; font-size: 20px; }
+  .focus-session .harp-wrap { margin-block: 9px 12px; }
+  .focus-session .shell { padding: 8px 5px 6px; border-radius: 10px; }
+  .focus-session .holes { gap: 2px; padding: 2px; }
+  .focus-session .legend { gap: 10px; font-size: 11px; }
+  .focus-controls { padding-block: 13px 10px; }
+  .focus-session .transport { gap: 7px; grid-template-columns: minmax(0,1fr) auto auto; }
+  .focus-session .transport .icon-button { min-width: 39px; }
+  .focus-session .transport .play { padding-inline: 3px; font-size: 15px; }
+  .focus-session #tempo { padding-inline: 6px; font-size: 13px; }
+  .focus-session #phrase-guide-actions { gap: 3px; margin-top: 8px; }
+  .focus-session .phrase-guide .toggle { gap: 5px; padding-inline: 2px; }
+  .focus-extras { gap: 5px 14px; margin: 8px 0; }
+}
+@media (max-width: 540px) {
+  .layout:has(.focus-session) { padding-inline: 12px; }
+  .focus-session { --pad: 12px; }
+  .focus-session .step { padding: 4px; }
+  .focus-session .step b { font-size: 11px; }
+  .focus-session .note-tile { min-width: 34px; min-height: 57px; padding-inline: 2px; }
+  .focus-session .note-tile b { font-size: 17px; }
+  .focus-session .note-tile small:not(.length) { font-size: 10px; }
+  .focus-session .note-tile.rest b { font-size: 11px; }
+  .focus-session .lane { gap: 6px; }
+  .focus-session .lane:has([data-note="8"]:last-child) { gap: 4px; }
+  .focus-session .lane:has([data-note="8"]:last-child) .note-tile { min-width: 26px; }
+  .focus-session .phrase-guide .form-actions:has([data-guide=ear]:not([hidden])) .toggle { flex-direction: column; font-size: 11px; gap: 3px; }
+  .focus-session .phrase-guide .form-actions:has([data-guide=ear]:not([hidden])) .toggle:last-child { flex: 1.2; }
+}
+@media (max-width: 379px), (max-height: 700px) and (max-width: 540px) {
+  .layout:has(.focus-session) { padding: 7px 8px 25px; }
+  .focus-session { --pad: 9px; }
+  .focus-session .lesson-heading { margin-bottom: 6px; }
+  .focus-title h1 { font-size: 23px; }
+  .focus-session .lesson-context { margin: 0; font-size: 12px; gap: 6px; }
+  .focus-session .steps { padding: 3px; gap: 3px; }
+  .focus-session .step { min-height: 32px; text-align: center; padding: 2px; }
+  .focus-session .step b { display: none; }
+  .focus-session .step small { font-size: 10px; letter-spacing: 0; }
+  .focus-session .prompt { min-height: 44px; padding: 7px 1px; }
+  .focus-session #step-cue { font-size: 12px; line-height: 1.35; }
+  #foundation-toggle { padding-inline: 7px; min-height: 32px; }
+  .focus-session .bench { padding-block: 8px 3px; }
+  .focus-session .bench-header { min-height: 38px; gap: 4px; }
+  .focus-session .cue { font-size: 20px; gap: 4px; margin-top: 0; min-height: 26px; }
+  .focus-session .pitch-name { font-size: 11px; }
+  .focus-session .breath-symbol { width: 21px; height: 21px; font-size: 17px; }
+  .focus-session .legend { font-size: 10px; gap: 5px; }
+  .focus-session .harp-wrap { margin-block: 6px 9px; }
+  .focus-session .harplabel { display: none; }
+  .focus-session .shell { padding: 5px 3px; }
+  .focus-session .hole { height: 31px; font-size: 13px; }
+  .focus-session .hole.selected { font-size: 17px; }
+  .focus-session .bench-footer .text-button { padding-block: 4px; }
+  .focus-controls { padding-block: 9px 5px; }
+  .focus-session .lane { margin-bottom: 6px; }
+  .focus-session .note-tile { min-width: 30px; min-height: 49px; padding-block: 3px; }
+  .focus-session .transport { gap: 4px; }
+  .focus-session .transport .button, .focus-session #tempo { min-height: 40px; }
+  .focus-session .transport .icon-button { min-width: 33px; }
+  .focus-session .transport .play { font-size: 14px; gap: 0; }
+  .focus-session .steppers { gap: 2px; }
+  .focus-session #tempo { font-size: 12px; padding-inline: 3px; }
+  .focus-session #phrase-guide-actions { margin-top: 5px; }
+  .focus-session .phrase-guide .toggle { min-height: 34px; font-size: 12px; }
+  .focus-extras { gap: 4px 10px; }
+  .focus-extras summary, .focus-extras .lesson-action .button { font-size: 12px; }
+}
+@media (min-width: 600px) and (max-height: 500px), (min-width: 800px) and (max-height: 680px) {
+  .layout:has(.focus-session) { display: block; padding: 8px 14px 20px; }
+  .layout:has(.focus-session) .sidebar { display: none; }
+  .focus-session { --pad: 12px; }
+  .focus-session .lesson-context { margin: 0 0 3px; }
+  .focus-session .lesson-heading { float: left; width: 45%; min-height: 42px; margin: 0; gap: 4px; }
+  .focus-session .session-meta { display: none; }
+  .focus-title h1 { font-size: 24px; }
+  .focus-session .steps { width: 53%; margin-left: auto; padding: 3px; }
+  .focus-session .step { min-height: 34px; padding: 2px 4px; }
+  .focus-session .step small { font-size: 9px; }
+  .focus-session .step b { font-size: 11px; margin-top: 1px; }
+  .focus-session .prompt { clear: both; padding: 5px 0; min-height: 42px; }
+  .focus-session #step-cue { font-size: 13px; }
+  #foundation-toggle { min-height: 31px; }
+  .focus-deck:not(:has(.bench[hidden])) { display: grid; grid-template-columns: 45% minmax(0, 1fr); align-items: stretch; }
+  .focus-session .bench { display: grid; align-content: center; min-width: 0; padding-block: 10px; border-radius: 18px 0 0 18px; }
+  .focus-session .bench-header, .focus-session .bench-footer { margin-inline: 0; }
+  .focus-session .bench-header { min-height: 42px; }
+  .focus-session .cue { min-height: 26px; font-size: 22px; margin-top: 0; gap: 5px; }
+  .focus-session .pitch-name { font-size: 12px; }
+  .focus-session .breath-symbol { width: 23px; height: 23px; font-size: 18px; }
+  .focus-session .harp-wrap { margin-block: 6px 11px; }
+  .focus-session .shell { padding: 6px 4px; }
+  .focus-session .holes { gap: 2px; }
+  .focus-session .harplabel { display: none; }
+  .focus-session .legend { font-size: 11px; gap: 5px; }
+  .focus-controls { padding-block: 11px 6px; align-self: center; }
+  .focus-session .lane { margin-bottom: 6px; }
+  .focus-session .note-tile { min-width: 34px; min-height: 50px; padding-block: 3px; }
+  .focus-session .note-tile b { font-size: 17px; }
+  .focus-session .note-tile small:not(.length) { font-size: 10px; }
+  .focus-session .note-tile.rest b { font-size: 11px; }
+  .focus-session .transport { gap: 6px; grid-template-columns: 1fr auto auto; }
+  .focus-session .transport .button, .focus-session #tempo { min-height: 40px; }
+  .focus-session .transport .icon-button { min-width: 36px; }
+  .focus-session #tempo { font-size: 12px; padding-inline: 6px; }
+  .focus-session #phrase-guide-actions { margin-top: 4px; }
+  .focus-session .phrase-guide .toggle { font-size: 12px; gap: 4px; min-height: 33px; }
+  .focus-extras { margin-top: 6px; }
+  .focus-session.no-tab .focus-deck { clear: both; margin-top: 12px; }
+}
+@media (min-width: 600px) and (max-width: 830px) and (max-height: 500px) {
+  body:has(.focus-session) .brand { min-height: 41px; }
+  body:has(.focus-session) .tabs { margin-bottom: 2px; }
+  body:has(.focus-session) .tabs > a, body:has(.focus-session) .tools-menu summary { min-height: 33px; }
+  .focus-session .lesson-context { margin-bottom: 0; }
+  .focus-session .lesson-heading { min-height: 36px; }
+  .focus-title h1 { font-size: 21px; }
+  .focus-session .step b { display: none; }
+  .focus-session .step { text-align: center; min-height: 30px; }
+  .focus-session .step small { font-size: 10px; letter-spacing: 0; }
+  .focus-session .prompt { min-height: 36px; padding-block: 3px; }
+  .focus-session #step-cue { font-size: 12px; }
+  .focus-session .phrase-guide .form-actions:has([data-guide=ear]:not([hidden])) svg { display: none; }
+  .focus-session .transport .icon-button { min-width: 32px; }
+  .focus-session .transport .play { padding-inline: 3px; font-size: 14px; }
+  .focus-session .transport { gap: 4px; }
+}
