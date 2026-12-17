@@ -3,13 +3,12 @@
 
   const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   const escape = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => entities[char]);
-  const normalize = (value) => String(value ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
   const localStudy = (song) => song.category === "Imported" && song.id.startsWith("clip-");
   const tab = (note) => note.midi === null
     ? "–"
     : note.hole + (note.breath === "blow" ? "↑" : "↓") + "′".repeat(note.bend || 0);
 
-  function card(song, archived) {
+  function card(song, archived, bends) {
     const title = escape(song.title);
     const id = escape(song.id);
     const action = archived ? "Restore" : "Archive";
@@ -19,7 +18,7 @@
       return `<li class="${style}" aria-label="${escape(label)}">${escape(tab(note))}</li>`;
     }).join("");
     return `<article class="song-card content-panel">
-      <small>${escape(song.category)} · Holes ${escape(song.range)}</small>
+      <small>${escape(localStudy(song) ? song.origin : song.category)} · ${song.range.includes("–") ? "Holes" : "Hole"} ${escape(song.range)} · ${bends ? "Uses bends" : "No bends"}</small>
       <h2>${title}</h2><p>${escape(song.description)}</p>
       ${opening ? `<ul class="intro-tab" aria-label="Opening tab">${opening}</ul>` : ""}
       <div class="songbook-card-actions">
@@ -38,6 +37,7 @@
 
   function render(container, { songs, listening, archived, onArchive, onRestore }) {
     const archiveIds = new Set(archived);
+    const info = new Map(songs.map((song) => [song, HarpStudySearch.songInfo(song)]));
     let showingArchive = false;
     let visible = [];
     const links = listeningLinks(listening);
@@ -49,7 +49,12 @@
       </header>
       <div class="songbook-controls">
         <label class="songbook-search">Search songs
-          <input type="search" autocomplete="off">
+          <input type="search" autocomplete="off" placeholder="Title, hole 4 or holes 4–5" aria-controls="songbook-grid">
+        </label>
+        <label>Technique
+          <select id="songbook-bends" aria-controls="songbook-grid">
+            <option value="all">Any</option><option value="straight">No bends</option><option value="bends">Uses bends</option>
+          </select>
         </label>
         <div class="songbook-views" role="group" aria-label="Songbook view">
           <button type="button" class="button toggle" data-view="active" aria-pressed="true" aria-controls="songbook-grid">Active</button>
@@ -63,6 +68,8 @@
       </section>` : ""}`;
 
     const search = container.querySelector("input[type=search]");
+    const bends = container.querySelector("#songbook-bends");
+    const filtering = () => search.value.trim() || bends.value !== "all";
     const grid = container.querySelector("#songbook-grid");
     const status = container.querySelector(".songbook-status");
     const activeButton = container.querySelector('[data-view="active"]');
@@ -76,26 +83,21 @@
       archiveButton.textContent = `Archived (${archivedCount})`;
       activeButton.setAttribute("aria-pressed", String(!showingArchive));
       archiveButton.setAttribute("aria-pressed", String(showingArchive));
-      if (extraListening) extraListening.hidden = showingArchive;
+      if (extraListening) extraListening.hidden = showingArchive || Boolean(filtering());
 
-      const words = normalize(search.value).trim().split(/\s+/).filter(Boolean);
-      visible = songs.filter((song) => {
-        if (isArchived(song) !== showingArchive) return false;
-        if (!words.length) return true;
-        const searchable = normalize([song.title, song.category, song.origin, song.description].filter(Boolean).join(" "));
-        return words.every((word) => searchable.includes(word));
-      });
+      const matches = HarpStudySearch.matcher(search.value, bends.value);
+      visible = songs.filter((song) => isArchived(song) === showingArchive && matches(info.get(song)));
 
       if (visible.length) {
-        grid.innerHTML = visible.map((song) => card(song, showingArchive)).join("");
+        grid.innerHTML = visible.map((song) => card(song, showingArchive, info.get(song).bends)).join("");
       } else {
-        const message = words.length ? "No songs match your search." : showingArchive ? "No archived studies." : "No active songs.";
+        const message = filtering() ? "No songs match your search." : showingArchive ? "No archived studies." : "No active songs.";
         grid.innerHTML = `<p class="songbook-empty content-panel">${message}</p>`;
       }
     }
 
     function announceMatches() {
-      status.textContent = search.value.trim()
+      status.textContent = filtering()
         ? `${visible.length} ${visible.length === 1 ? "match" : "matches"}.`
         : "";
     }
@@ -109,10 +111,12 @@
 
     activeButton.addEventListener("click", () => switchView(false));
     archiveButton.addEventListener("click", () => switchView(true));
-    search.addEventListener("input", () => {
+    function updateFilters() {
       draw();
       announceMatches();
-    });
+    }
+    search.addEventListener("input", updateFilters);
+    bends.addEventListener("change", updateFilters);
 
     grid.addEventListener("click", (event) => {
       const button = event.target.closest("button[data-study]");

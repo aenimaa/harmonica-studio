@@ -42,17 +42,27 @@
     return (range.includes("–") ? "Holes " : "Hole ") + range;
   };
 
-  function eventHoles(events) {
-    return [...new Set(events.filter((note) => note.hole).map((note) => note.hole))];
-  }
-
   function rangeHoles(range) {
     if (!range) return [];
     const [low, high = low] = range.split("–").map(Number);
     return Array.from({ length: high - low + 1 }, (_, step) => low + step);
   }
 
+  function songEntry(song) {
+    const info = HarpStudySearch.songInfo(song);
+    const category = song.category === "Imported" ? song.origin : parts(song.category, studyTypes[song.id] || "Complete melody");
+    return {
+      ...info, meta: parts(category, holeLabel(song.range), info.bends ? "Uses bends" : "No bends", song.bpm + " BPM"),
+      refs: song.refs, notes: song.phrases[0].events.filter((note) => note.midi !== null).slice(0, 5),
+      links: [["Open tab", "index.html#song/" + song.id],
+        ...(relatedLessons[song.id] ? [["Related lesson", "index.html#lesson/" + relatedLessons[song.id]]] : [])]
+    };
+  }
+
+  const saved = { title: "My studies", kind: "song", status: "ready", items: [] };
+  const archived = { title: "Archived studies", kind: "song", status: "archived", items: [] };
   const groups = [
+    saved, archived,
     {
       title: "Ready-to-play lessons", kind: "lesson", status: "ready",
       items: lessons.map((lesson, i) => ({
@@ -60,19 +70,12 @@
         detail: lesson.goal, target: lesson.check.target + "/" + lesson.check.total + " self-check target",
         links: [["Open lesson", "index.html#lesson/" + lesson.id]], refs: lesson.refs,
         hints: parts(lesson.skill, lesson.check.instruction),
-        holes: eventHoles(lesson.steps.flatMap((step) => step.phrases.flatMap((phrase) => phrase.events)))
+        ...HarpStudySearch.noteInfo(lesson.steps.flatMap((step) => step.phrases))
       }))
     },
     {
       title: "Ready-to-play songs and studies", kind: "song", status: "ready",
-      items: songs.map((song) => ({
-        title: song.title, meta: parts(song.category, studyTypes[song.id] || "Complete melody", holeLabel(song.range), song.bpm + " BPM"),
-        detail: song.description, hints: song.origin, refs: song.refs,
-        holes: eventHoles(song.phrases.flatMap((phrase) => phrase.events)),
-        notes: song.phrases[0].events.filter((note) => note.midi !== null).slice(0, 5),
-        links: [["Open tab", "index.html#song/" + song.id],
-          ...(relatedLessons[song.id] ? [["Related lesson", "index.html#lesson/" + relatedLessons[song.id]]] : [])]
-      }))
+      items: songs.map(songEntry)
     },
     {
       title: "Listening and score references", kind: "song", status: "reference",
@@ -97,7 +100,6 @@
   const escape = (text) => String(text).replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
-  const fold = (text) => text.normalize("NFD").replace(/[\p{Diacritic}’']/gu, "").replace(/ı/g, "i").toLowerCase();
   function link(text, href, label = text) {
     const online = /^https?:/.test(href);
     const target = online ? ' target="_blank" rel="noopener noreferrer"' : "";
@@ -109,7 +111,7 @@
     const preview = item.notes?.map((note) => {
       const direction = note.breath === "blow" ? "↑" : "↓";
       const bend = "′".repeat(note.bend || 0);
-      return `<span class="${note.breath}" role="img" aria-label="Hole ${note.hole} ${note.breath}, ${noteName(note.midi)}">${note.hole}${direction}${bend}<small>${noteName(note.midi)}</small></span>`;
+      return `<span class="${note.breath}" role="img" aria-label="Hole ${note.hole} ${note.breath}${bend ? " bend" : ""}, ${noteName(note.midi)}">${note.hole}${direction}${bend}<small>${noteName(note.midi)}</small></span>`;
     }).join("");
     return `<article class="content-panel library-item">
       <div class="library-meta">${escape(item.meta)}</div><h3>${escape(item.title)}</h3>
@@ -124,31 +126,36 @@
   const search = document.getElementById("library-search");
   const kind = document.getElementById("library-kind");
   const status = document.getElementById("library-status");
+  const bends = document.getElementById("library-bends");
   const count = document.getElementById("library-count");
   const results = document.getElementById("library-results");
 
   function render() {
-    const requestedHoles = [];
-    const query = fold(search.value).replace(/\bholes?\s+(\d+)(?:\s*[-–]\s*(\d+))?\b/g, (_, first, last = first) => {
-      const low = Math.min(Number(first), Number(last));
-      const high = Math.max(Number(first), Number(last));
-      if (low < 1 || high > 10) requestedHoles.push(0);
-      else for (let hole = low; hole <= high; hole++) requestedHoles.push(hole);
-      return " ";
-    });
-    const terms = query.trim().split(/\s+/).filter(Boolean);
+    const matchesSearch = HarpStudySearch.matcher(search.value, bends.value);
     let matches = 0;
     results.innerHTML = groups.map((group) => {
-      if ((kind.value !== "all" && group.kind !== kind.value) || (status.value !== "all" && group.status !== status.value)) return "";
-      const items = group.items.filter((item) => {
-        const text = fold(parts(item.title, item.meta, item.detail, item.hints));
-        return requestedHoles.every((hole) => item.holes?.includes(hole)) && terms.every((term) => text.includes(term));
-      });
+      if (kind.value !== "all" && group.kind !== kind.value) return "";
+      if (status.value === "all" ? group === archived : group.status !== status.value) return "";
+      const items = group.items.filter(matchesSearch);
       if (!items.length) return "";
       matches += items.length;
       return `<section class="library-group"><h2>${group.title} (${items.length})</h2><div class="library-grid">${items.map(itemMarkup).join("")}</div></section>`;
     }).join("") || '<p class="content-panel">No library entries match these filters.</p>';
-    count.textContent = matches === 1 ? "1 entry" : matches + " entries";
+    count.textContent = (matches === 1 ? "1 entry" : matches + " entries") +
+      (HarpProgress.storageError ? " · Could not read saved studies on this device." : "");
+  }
+
+  function refreshStudies() {
+    HarpProgress.refresh();
+    const { progress } = HarpProgress;
+    const archiveIds = new Set(progress.archived);
+    saved.items = [];
+    archived.items = [];
+    for (const clip of progress.pieces) {
+      const group = archiveIds.has(clip.id) ? archived : saved;
+      group.items.push(songEntry(HarpAudioWorkshop.toSong(clip)));
+    }
+    render();
   }
 
   form.addEventListener("submit", (event) => event.preventDefault());
@@ -156,5 +163,8 @@
   search.addEventListener("input", render);
   kind.addEventListener("change", render);
   status.addEventListener("change", render);
-  render();
+  bends.addEventListener("change", render);
+  window.addEventListener("pageshow", (event) => { if (event.persisted) refreshStudies(); });
+  window.addEventListener("storage", refreshStudies);
+  refreshStudies();
 })();

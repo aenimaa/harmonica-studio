@@ -51,4 +51,18 @@ Go to **Tools → Import audio or MIDI** and follow the same editor workflow for
 | An MP3 or WAV with one clear melody, up to 4 minutes and 60 MiB. **Try a sample** supplies a generated melody. | Play the source, jump to a row, fix pitches or times and check the exact F♯ fit. **Best fit** tries transpositions up to two octaves away. | Save as a songbook study with phrase loops. Edit it later, or archive it and restore it from the songbook. |
 | A `.mid` or `.midi` file (format 0 or 1, up to 2 MiB). Pick one pitched part up to 2 minutes. | The importer keeps the highest note at simultaneous starts and shortens overlaps to make one melodic line. | Choose **Download MIDI** on a song or study to export the tab at the current tempo. |
 
-Audio and MIDI are processed on the device. Review detected notes before saving. Slides, fast ornaments and chords can make the pitch detector lose notes. Imported studies save the notes and timing, and the original audio stays available during the import session. MIDI uses the bundled [Tone.js MIDI library](https://github.com/Tonejs/Midi).
+**Need the F♯ map mid-edit?** Open the map and go back. Your title, pitches, times and fit settings survive navigation and reload in the same tab. Choose **Relink recording** to compare with the original audio without reanalyzing it. **Discard draft** brings back the last saved notes.
+
+The editor keeps one new import and a separate draft for each saved study. **Save to songbook** before closing the tab or starting another import. If the browser blocks tab storage, a warning reminds you to save before reloading.
+
+Audio and MIDI are processed on the device. Only notes, timing and study settings go into the songbook. Check detected pitches, especially around slides, fast ornaments and chords. MIDI uses the bundled [Tone.js MIDI library](https://github.com/Tonejs/Midi).
+
+## Find a tune by hole
+
+Search [Songbook](https://aenimaa.github.io/harmonica-studio/#songs) or the [Library](https://aenimaa.github.io/harmonica-studio/library.html) across built-in tunes and your saved studies.
+
+| Try | What you’ll find |
+|---|---|
+| `hole 4` + **No bends** | Tunes you can play with straight notes that include hole 4. |
+| `Buns holes 4–5` | A title match that uses both holes. Search checks the playable tab after transposition and skips rests. |
+| **Library → Ready to play** | Lessons, songs and active studies. Choose **Archived** to see hidden studies. Restore them in **Songbook → Archived**. |

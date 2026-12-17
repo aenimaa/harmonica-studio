@@ -50,34 +50,44 @@ const HarpAudioWorkshop = (() => {
   }
 
   function validateClip(clip) {
+    return parseClip(clip, false);
+  }
+
+  // An edit can be unfinished. Only validated songs can enter the songbook.
+  function parseClip(clip, editing) {
     const fromMidi = clip?.source === "midi";
     const limits = fromMidi ? midiLimits : audioLimits;
     if (!clip || typeof clip.id !== "string" || !/^clip-[a-f0-9-]{12,50}$/.test(clip.id)
-      || typeof clip.title !== "string" || !clip.title.trim() || clip.title.length > 80
+      || typeof clip.title !== "string" || (!editing && !clip.title.trim()) || clip.title.length > 80
       || !Number.isFinite(clip.duration) || clip.duration <= 0 || clip.duration > limits.duration
       || !Number.isInteger(clip.shift) || Math.abs(clip.shift) > 24
       || typeof clip.includeBends !== "boolean" || typeof clip.keepRests !== "boolean"
       || (fromMidi && (!Number.isInteger(clip.bpm) || clip.bpm < 20 || clip.bpm > 240 || ![2, 3, 4].includes(clip.beatsPerBar)))
-      || !Array.isArray(clip.notes) || clip.notes.length === 0 || clip.notes.length > limits.notes) {
+      || !Array.isArray(clip.notes) || (!editing && clip.notes.length === 0) || clip.notes.length > limits.notes) {
       throw new Error("Unrecognized audio study");
     }
     let previousEnd = 0;
     let mapped = 0;
     const notes = clip.notes.map((note) => {
       if (!note || !Number.isInteger(note.midi) || note.midi < 0 || note.midi > 127
-        || !Number.isFinite(note.start) || !Number.isFinite(note.end)
-        || note.start < 0 || note.start < previousEnd - 0.001 || note.end - note.start < 0.015 - 1e-9
-        || note.end > clip.duration + 0.001 || !Number.isFinite(note.confidence)
+        || !Number.isFinite(note.confidence)
         || note.confidence < 0 || note.confidence > 1) throw new Error("Check note times and make sure they do not overlap.");
+      if (editing) {
+        const time = value => Number.isFinite(value) ? value : NaN;
+        return { midi: note.midi, start: time(note.start), end: time(note.end), confidence: note.confidence };
+      }
+      if (!Number.isFinite(note.start) || !Number.isFinite(note.end)
+        || note.start < 0 || note.start < previousEnd - 0.001 || note.end - note.start < 0.015 - 1e-9
+        || note.end > clip.duration + 0.001) throw new Error("Check note times and make sure they do not overlap.");
       previousEnd = note.end;
       const match = identify(note.midi + clip.shift);
       if (match && (!match.bend || clip.includeBends)) mapped++;
       return { midi: note.midi, start: note.start, end: note.end, confidence: note.confidence };
     });
-    if (mapped === 0) throw new Error("There are no playable notes at this pitch. Try Best fit or adjust the notes.");
-    if (!clip.keepRests && mapped < notes.length) throw new Error("Resolve unavailable notes or keep them as rests.");
+    if (!editing && mapped === 0) throw new Error("There are no playable notes at this pitch. Try Best fit or adjust the notes.");
+    if (!editing && !clip.keepRests && mapped < notes.length) throw new Error("Resolve unavailable notes or keep them as rests.");
     return {
-      id: clip.id, title: clip.title.trim(), duration: clip.duration, shift: clip.shift,
+      id: clip.id, title: editing ? clip.title : clip.title.trim(), duration: clip.duration, shift: clip.shift,
       includeBends: clip.includeBends, keepRests: clip.keepRests, notes,
       ...(fromMidi ? { source: "midi", bpm: clip.bpm, beatsPerBar: clip.beatsPerBar } : {})
     };
@@ -149,9 +159,14 @@ const HarpAudioWorkshop = (() => {
     return new File([bytes], "Sample melody.wav", { type: "audio/wav" });
   }
 
+  const memoryDrafts = new Map();
+
   function render(container, { clip, onSave, onPreview }) {
-    const active = clip ? { ...clip, notes: clip.notes.map((note) => ({ ...note })) } : null;
-    let draft = active;
+    const key = "harmonica-draft-v1:" + (clip?.id || "new");
+    const original = () => clip ? validateClip(clip) : null;
+    let draft = original();
+    let sourceBytes = 0;
+    let sample = false;
     let running = null;
     let midiFile = null;
     let sourceUrl = null;
@@ -184,6 +199,12 @@ const HarpAudioWorkshop = (() => {
           <div><h2 id="review-audio-title">Review notes</h2><p>Adjust a pitch or time before saving. Tap a pitch to hear it.</p></div>
           <button class="button primary" type="button" id="save-study">Save to songbook</button>
         </div>
+        <div class="form-actions">
+          <span class="message" id="draft-status" role="status"></span>
+          <button type="button" class="button" id="link-audio" hidden>Relink recording</button>
+          <input type="file" id="link-file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" hidden>
+          <button type="button" class="text-button" id="discard-draft" hidden>Discard draft</button>
+        </div>
         <div class="import-options">
           <label class="import-title">Study title <input id="study-name" maxlength="80" autocomplete="off"></label>
           <label>Transpose <select id="shift"></select></label>
@@ -213,6 +234,65 @@ const HarpAudioWorkshop = (() => {
     const noteRows = el("audio-notes");
     const status = (message) => { el("analysis-status").textContent = message; };
     const feedback = (message) => { el("save-study-status").textContent = message; };
+    function draftStatus(message) {
+      const needsAudio = draft?.source !== "midi" && !sourceUrl;
+      el("link-audio").hidden = !needsAudio;
+      const text = message + (needsAudio ? " Select the original audio to compare." : "");
+      if (el("draft-status").textContent !== text) el("draft-status").textContent = text;
+    }
+
+    function remember() {
+      const data = JSON.stringify({ draft, sourceBytes, sample });
+      el("discard-draft").hidden = false;
+      try {
+        sessionStorage.setItem(key, data);
+        memoryDrafts.delete(key);
+        draftStatus("Draft kept in this tab.");
+      } catch {
+        // A full store may still contain an older version of this edit.
+        try { sessionStorage.removeItem(key); } catch { /* Storage is blocked. */ }
+        memoryDrafts.set(key, data);
+        draftStatus("Draft in memory. Save before reloading.");
+      }
+    }
+
+    function forget() {
+      try {
+        sessionStorage.removeItem(key);
+        memoryDrafts.delete(key);
+      } catch {
+        memoryDrafts.set(key, null);
+      }
+      el("discard-draft").hidden = true;
+    }
+
+    function attach(file) {
+      clearSource();
+      sourceBytes = file.size;
+      sourceUrl = URL.createObjectURL(file);
+      player.src = sourceUrl;
+      source.hidden = false;
+    }
+
+    function restore() {
+      let data;
+      try {
+        data = memoryDrafts.has(key) ? memoryDrafts.get(key) : sessionStorage.getItem(key);
+      } catch { return; }
+      if (!data) return;
+      try {
+        const stored = JSON.parse(data);
+        draft = parseClip(stored.draft, true);
+        sourceBytes = Number.isSafeInteger(stored.sourceBytes) ? stored.sourceBytes : 0;
+        sample = stored.sample === true;
+        if (sample) attach(sampleFile());
+        el("discard-draft").hidden = false;
+        draftStatus(memoryDrafts.has(key) ? "Draft in memory. Save before reloading." : "Draft restored.");
+      } catch {
+        forget();
+        status("Could not recover this draft.");
+      }
+    }
     el("shift").innerHTML = Array.from({ length: 49 }, (_, i) => i - 24)
       .map((shift) => `<option value="${shift}">${shift > 0 ? "+" : ""}${shift} semitones</option>`).join("");
 
@@ -274,9 +354,14 @@ const HarpAudioWorkshop = (() => {
     player.addEventListener("seeked", updateSourcePosition);
     player.addEventListener("loadedmetadata", refreshSourceControls);
     player.addEventListener("durationchange", refreshSourceControls);
-    player.addEventListener("error", refreshSourceControls);
+    player.addEventListener("error", () => {
+      if (!sourceUrl || !player.error) return;
+      clearSource();
+      draftStatus("Recording unavailable.");
+    });
 
     function drawNotes() {
+      const seconds = value => Number.isFinite(value) ? value.toFixed(3) : "";
       noteRows.innerHTML = draft.notes.map((note, index) => {
         const num = index + 1;
         return `<tr data-row="${index}">
@@ -285,10 +370,10 @@ const HarpAudioWorkshop = (() => {
             <button type="button" data-edit="preview"></button>
             <button type="button" data-edit="up" aria-label="Raise note ${num} by one semitone">+</button>
           </div><span class="pitch-warning"></span></td>
-          <td><input type="number" step="0.001" min="0" max="${draft.duration}" aria-label="Start time for note ${num}" data-time="start" value="${note.start.toFixed(3)}">
+          <td><input type="number" step="0.001" min="0" max="${draft.duration}" aria-label="Start time for note ${num}" data-time="start" value="${seconds(note.start)}">
             <button type="button" class="button source-seek" data-edit="seek-source" aria-label="Jump to note ${num} in the original recording" hidden>Jump</button>
           </td>
-          <td><input type="number" step="0.001" min="0" max="${draft.duration}" aria-label="End time for note ${num}" data-time="end" value="${note.end.toFixed(3)}"></td>
+          <td><input type="number" step="0.001" min="0" max="${draft.duration}" aria-label="End time for note ${num}" data-time="end" value="${seconds(note.end)}"></td>
           <td><span class="mapped-note"></span><span class="fit-note-outcome"></span></td>
           <td><button class="text-button remove-note" type="button" data-edit="remove" aria-label="Remove note ${num}">×</button></td>
         </tr>`;
@@ -373,7 +458,7 @@ const HarpAudioWorkshop = (() => {
       URL.revokeObjectURL(url);
     }
 
-    async function analyze(file) {
+    async function analyze(file, isSample = false) {
       if (running) return;
       if (sourceUrl) player.pause();
       const request = new AbortController();
@@ -397,16 +482,14 @@ const HarpAudioWorkshop = (() => {
           return;
         }
         const replacement = newDraft(file.name, result.duration, result.notes, "Audio study");
-        const replacementUrl = URL.createObjectURL(file);
-        clearSource();
+        attach(file);
+        sample = isSample;
         midiFile = null;
         el("midi-parts").hidden = true;
         draft = replacement;
-        sourceUrl = replacementUrl;
-        player.src = sourceUrl;
-        source.hidden = false;
         status(`${draft.notes.length} ${draft.notes.length === 1 ? "note" : "notes"} detected. Review the pitches before saving.`);
         showEditor();
+        remember();
       } catch (error) {
         if (running !== request) return;
         status(error.name === "AbortError" ? "Analysis canceled." : (error.message || "Could not read this recording."));
@@ -427,11 +510,14 @@ const HarpAudioWorkshop = (() => {
         return;
       }
       clearSource();
+      sample = false;
+      sourceBytes = 0;
       const replacement = newDraft(midiFile.name, duration, notes, "MIDI study");
       draft = { ...replacement, title: midiFile.title || replacement.title, source: "midi",
         bpm: midiFile.bpm, beatsPerBar: midiFile.beatsPerBar };
       status(`${notes.length} MIDI ${notes.length === 1 ? "note" : "notes"} loaded. ${simplified ? "Overlaps or very short notes were simplified." : "Review the pitches before saving."}`);
       showEditor();
+      remember();
     }
 
     async function readMidi(file) {
@@ -466,7 +552,7 @@ const HarpAudioWorkshop = (() => {
     }
 
     function readControls() {
-      draft.title = el("study-name").value.trim();
+      draft.title = el("study-name").value;
       draft.shift = Number(el("shift").value);
       draft.includeBends = el("include-bends").checked;
       draft.keepRests = el("keep-rests").checked;
@@ -499,6 +585,7 @@ const HarpAudioWorkshop = (() => {
       draft.notes.splice(gap.index, 0, { midi: neighbor?.midi ?? 78, start: gap.start,
         end: Math.min(gap.end, gap.start + 0.5), confidence: 1 });
       drawNotes();
+      remember();
       el("audio-notes").children[gap.index].querySelector('[data-edit="preview"]').focus();
       feedback("Added a note in the largest gap. Adjust its pitch or times as needed.");
     }
@@ -507,7 +594,37 @@ const HarpAudioWorkshop = (() => {
     el("choose-audio").addEventListener("click", () => el("audio-file").click());
     el("choose-midi").addEventListener("click", () => el("midi-file").click());
     el("load-midi-part").addEventListener("click", loadMidiPart);
-    el("sample-audio").addEventListener("click", () => analyze(sampleFile()));
+    el("sample-audio").addEventListener("click", () => analyze(sampleFile(), true));
+    el("link-audio").addEventListener("click", () => el("link-file").click());
+    el("link-file").addEventListener("change", event => {
+      const file = event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      if (file.size > maxFileBytes || (sourceBytes && sourceBytes !== file.size)) {
+        feedback("Choose the original recording. This file has a different size.");
+        return;
+      }
+      attach(file);
+      feedback("");
+      draftStatus("Recording linked.");
+    });
+    el("discard-draft").addEventListener("click", () => {
+      forget();
+      clearSource();
+      sourceBytes = 0;
+      sample = false;
+      draft = original();
+      status("Draft discarded.");
+      if (draft) {
+        showEditor();
+        draftStatus("Saved notes.");
+        el("study-name").focus();
+      } else {
+        noteRows.replaceChildren();
+        el("import-editor").hidden = true;
+        el("choose-audio").focus();
+      }
+    });
     el("cancel-analysis").addEventListener("click", () => running?.abort());
     el("audio-file").addEventListener("change", (event) => {
       const file = event.target.files[0];
@@ -519,7 +636,8 @@ const HarpAudioWorkshop = (() => {
       event.target.value = "";
       if (file) readMidi(file);
     });
-    el("import-editor").addEventListener("change", (event) => {
+    el("import-editor").addEventListener("input", (event) => {
+      if (event.target.type === "file") return;
       const time = event.target.dataset.time;
       if (time) {
         const row = Number(event.target.closest("[data-row]").dataset.row);
@@ -527,8 +645,9 @@ const HarpAudioWorkshop = (() => {
         refreshSourceControls();
       } else {
         readControls();
-        refreshFit();
+        if (event.target.id !== "study-name") refreshFit();
       }
+      remember();
       feedback("");
     });
     noteRows.addEventListener("click", (event) => {
@@ -543,6 +662,7 @@ const HarpAudioWorkshop = (() => {
         (focusRow?.querySelector('[data-edit="remove"]') || el("study-name")).focus();
       } else if (action === "preview") {
         onPreview(note.midi);
+        return;
       } else if (action === "seek-source") {
         if (!canSeekTo(note)) return;
         try {
@@ -559,6 +679,7 @@ const HarpAudioWorkshop = (() => {
         refreshFit();
         updateSourcePosition();
       }
+      remember();
       feedback("");
     });
     el("best-fit").addEventListener("click", () => {
@@ -566,6 +687,7 @@ const HarpAudioWorkshop = (() => {
       draft.shift = suggestShift(draft.notes, draft.includeBends);
       el("shift").value = String(draft.shift);
       refreshFit();
+      remember();
       const { straight, bends } = fits(draft.notes, draft.shift);
       const playable = straight + (draft.includeBends ? bends : 0);
       if (playable === 0) {
@@ -576,17 +698,20 @@ const HarpAudioWorkshop = (() => {
     });
     el("save-study").addEventListener("click", () => {
       readControls();
-      if (!draft.title) {
+      if (!draft.title.trim()) {
         feedback("Give the study a title.");
         el("study-name").focus();
         return;
       }
       try {
-        if (!onSave(validateClip(draft))) feedback("Saved for this tab. Export a backup from the practice log before closing.");
+        if (onSave(validateClip(draft))) forget();
+        else feedback("Saved for this tab. Export a backup from the practice log before closing.");
       } catch (error) {
         feedback(error.message);
       }
     });
+    if (draft) draftStatus("Saved notes.");
+    restore();
     if (draft) showEditor();
 
     return () => {

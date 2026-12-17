@@ -9,6 +9,10 @@
   <link rel="stylesheet" href="app/studio.css">
   <script defer src="app/expanded-curriculum.js"></script>
   <script defer src="app/curriculum.js"></script>
+  <script defer src="app/audio-analysis.js"></script>
+  <script defer src="app/audio-workshop.js"></script>
+  <script defer src="app/progress.js"></script>
+  <script defer src="app/study-search.js"></script>
   <script defer src="app/offline.js"></script>
   <script defer src="app/library.js"></script>
   <style>
@@ -19,17 +23,17 @@
     .starter-steps li:first-child a { background: var(--blue-wash); border-color: var(--selection-line); color: var(--blue); }
     .starter-steps span { display: block; color: var(--muted); font: 700 10px var(--mono); margin-bottom: 5px; }
     .starter-next a { font-size: 13px; color: var(--blue); text-underline-offset: 3px; }
-    .library-tools { display: grid; grid-template-columns: minmax(0, 2fr) minmax(125px, 1fr) minmax(130px, 1fr) auto; align-items: end; gap: 10px; }
-    .library-tools label { display: grid; gap: 4px; font-size: 13px; font-weight: 650; }
+    .library-tools { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, max-content); align-items: end; gap: 10px; }
+    .library-tools label { display: grid; min-width: 0; gap: 4px; font-size: 13px; font-weight: 650; }
     .library-tools input { min-width: 0; border: 1px solid var(--control-line); background: var(--paper); padding: 6px 8px; border-radius: 5px; }
-    .library-tools input, .library-tools select { width: 100%; min-height: 39px; }
+    .library-tools input, .library-tools select { width: 100%; min-height: 39px; min-width: 0; }
     .library-count { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
     #starter-path { scroll-margin-block-start: 80px; }
     .library-group { margin: 23px 0; }
     .library-group h2 { font: 500 29px/1.1 var(--serif); letter-spacing: -.045em; margin: 0 0 9px; }
     .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .library-item { margin: 0; padding: 13px 15px; }
-    .library-item h3 { margin: 4px 0 5px; font-size: 17px; }
+    .library-item h3 { margin: 4px 0 5px; font-size: 17px; overflow-wrap: anywhere; }
     .library-item p { margin: 3px 0; font-size: 13px; }
     .library-meta { color: var(--muted); font: 700 10px/1.35 var(--mono); letter-spacing: .045em; text-transform: uppercase; }
     .library-links { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; margin-top: 8px; }
@@ -40,7 +44,7 @@
     .library-tab span { font: 700 11px/1.15 var(--mono); border: 1px solid var(--control-line); border-radius: 4px; padding: 4px; min-width: 32px; text-align: center; }
     .library-tab .blow { background: var(--fill); color: white; border-color: var(--fill); }
     .library-tab small { display: block; margin-top: 2px; font-size: 9px; }
-    @media (max-width: 700px) {
+    @media (max-width: 860px) {
       .starter-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .library-tools { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .library-tools .library-search { grid-column: 1/-1; }
@@ -60,12 +64,15 @@
       <a class="library-jump" href="#starter-path">See the four-session starter path ↓</a>
     </header>
     <form class="content-panel library-tools" id="library-filters" aria-label="Filter the library">
-      <label class="library-search">Search <input id="library-search" type="search" placeholder="Try hole 4, draw, or Mary"></label>
+      <label class="library-search">Search <input id="library-search" type="search" placeholder="Title, hole 4 or holes 4–5"></label>
       <label>Show <select id="library-kind">
-        <option value="all">Lessons and songs</option><option value="lesson">Lessons</option><option value="song">Songs and pieces</option>
+        <option value="all">All types</option><option value="lesson">Lessons</option><option value="song">Songs &amp; studies</option>
       </select></label>
       <label>Status <select id="library-status">
-        <option value="all">All statuses</option><option value="ready">Ready to play</option><option value="reference">Reference</option><option value="candidate">Candidate</option>
+        <option value="all">Unarchived</option><option value="ready">Ready to play</option><option value="reference">Reference</option><option value="candidate">Candidate</option><option value="archived">Archived</option>
+      </select></label>
+      <label>Technique <select id="library-bends">
+        <option value="all">Any</option><option value="straight">No bends</option><option value="bends">Uses bends</option>
       </select></label>
       <button class="button" type="reset">Clear filters</button>
     </form>
