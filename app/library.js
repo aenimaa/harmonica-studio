@@ -98,7 +98,12 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   })[char]);
   const fold = (text) => text.normalize("NFD").replace(/[\p{Diacritic}’']/gu, "").replace(/ı/g, "i").toLowerCase();
-  const link = (text, href, label = text) => `<a href="${escape(href)}" aria-label="${escape(label)}"${href.startsWith("https:") ? ' target="_blank" rel="noopener noreferrer"' : ""}>${escape(text)} ↗</a>`;
+  function link(text, href, label = text) {
+    const online = /^https?:/.test(href);
+    const target = online ? ' target="_blank" rel="noopener noreferrer"' : "";
+    const suffix = online ? '<span class="online-label">Online ↗</span>' : "→";
+    return `<a href="${escape(href)}" aria-label="${escape(label)}${online ? " · Online" : ""}"${target}>${escape(text)} ${suffix}</a>`;
+  }
 
   function itemMarkup(item) {
     const preview = item.notes?.map((note) => {
@@ -111,7 +116,7 @@
       <p>${escape(item.detail)}${item.target ? " · " + escape(item.target) : ""}</p>
       ${preview ? `<div class="library-tab" role="group" aria-label="Opening notes">${preview}</div>` : ""}
       ${item.links?.length ? `<div class="library-links">${item.links.map(([text, href]) => link(text, href, text + " · " + item.title)).join("")}</div>` : ""}
-      ${item.refs?.length ? `<details><summary>Sources (${item.refs.length})</summary><ul>${item.refs.map((ref) => `<li>${link(ref.title, ref.href)}</li>`).join("")}</ul></details>` : ""}
+      ${item.refs?.length ? `<details><summary>Online sources (${item.refs.length})</summary><ul>${item.refs.map((ref) => `<li>${link(ref.title, ref.href)}</li>`).join("")}</ul></details>` : ""}
     </article>`;
   }
 

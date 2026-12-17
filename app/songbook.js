@@ -31,7 +31,7 @@
 
   function listeningLinks(listening) {
     return listening.filter((entry) => /^https?:\/\//i.test(entry.href)).map((entry) =>
-      `<li><a href="${escape(entry.href)}" target="_blank" rel="noopener noreferrer">${escape(entry.title)} ↗</a>
+      `<li><a href="${escape(entry.href)}" target="_blank" rel="noopener noreferrer">${escape(entry.title)} <span class="online-label">Online ↗</span></a>
         <small>${escape(entry.detail)}</small></li>`
     ).join("");
   }

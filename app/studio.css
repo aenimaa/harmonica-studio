@@ -210,6 +210,9 @@ select { border: 1px solid var(--control-line); background: var(--paper); border
 .opening-review input { accent-color: var(--fill); }
 .offline-card { max-width: 650px; }
 .offline-status[data-ready="true"] { color: var(--green); }
+.offline-card #offline-update:not(:empty) { font-size: 14px; margin-block: 12px 4px; }
+.offline-card #offline-update[data-state="failed"] { color: var(--red); }
+.online-label { display: inline-block; font: 650 11px/1.5 var(--sans); white-space: nowrap; padding-inline: 5px; background: var(--blue-wash); color: var(--blue); border-radius: 4px; }
 .offline-card > button { margin: 6px 0; }
 .offline-card dl { margin: 13px 0; }
 .offline-card dt { font-weight: 680; }

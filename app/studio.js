@@ -12,7 +12,7 @@ const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);
 const { progress, lengths, recallLessonId, recallResults, parseProgress, saveProgress, passed, resumeLesson, dueReviews } = HarpProgress;
-const external = (title, href) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`;
+const external = (title, href) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(title)} <span class="online-label">Online ↗</span></a>`;
 
 function localDay(date = new Date()) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");

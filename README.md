@@ -32,7 +32,9 @@ Open the [GitHub Pages app](https://aenimaa.github.io/harmonica-studio/) on your
 
 - **iPhone Safari** · Use **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
 - **Android Chrome** · Open the **⋮** menu and select **Install app** or **Add to Home screen**.
-- Launch the home-screen icon while online and open **Install & offline** using the download icon beside **F♯**. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. External references still open online.
+- Launch the home-screen icon while online and open **Install & offline** using the download icon beside **F♯**. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. Optional links marked **Online** need internet access.
+
+**Updating the app.** Choose **Check for updates** in [Install & offline](https://aenimaa.github.io/harmonica-studio/#offline). If an update stops, keep practicing on the saved version and choose **Retry update** when you reconnect. Once the update is saved, close all Harmonica Studio tabs and windows, then reopen the app.
 
 **Try a listening exercise.** In the *Hot Cross Buns* lesson, choose **Recall the opening → Match by ear**. Listen to three notes, tap the hole and breath for each, then check and reveal. Replay keeps your choices. When a separate opening review is due, try the tab from memory at your saved tempo and log your first attempt.
 
