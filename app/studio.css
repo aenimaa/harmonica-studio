@@ -397,6 +397,9 @@ select { border: 1px solid var(--control-line); background: var(--paper); border
 .phrase-guide h2 { font: 710 18px/1.2 var(--sans); letter-spacing: -.025em; }
 .phrase-guide .form-actions { margin-top: 8px; }
 .phrase-guide p { min-height: 1.5em; }
+#study-controls, #study-fits { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+#study-fits .button { font-size: 12px; min-height: 40px; }
+#study-controls ~ #phrase-guide-tip { margin: 8px 0; color: var(--muted); font-size: 13px; }
 .practice-tools { margin-top: 12px; }
 .practice-tools > .tempo { margin-top: 7px; }
 .fit-note-outcome { display: block; color: var(--muted); font-size: 11px; }

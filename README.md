@@ -49,7 +49,15 @@ Go to **Tools → Import audio or MIDI** and follow the same editor workflow for
 | Choose | Review and fit | Save and practice |
 |---|---|---|
 | An MP3 or WAV with one clear melody, up to 4 minutes and 60 MiB. **Try a sample** supplies a generated melody. | Play the source, jump to a row, fix pitches or times and check the exact F♯ fit. **Best fit** tries transpositions up to two octaves away. | Save as a songbook study with phrase loops. Edit it later, or archive it and restore it from the songbook. |
-| A `.mid` or `.midi` file (format 0 or 1, up to 2 MiB). Pick one pitched part up to 2 minutes. | The importer keeps the highest note at simultaneous starts and shortens overlaps to make one melodic line. | Choose **Download MIDI** on a song or study to export the tab at the current tempo. |
+| A `.mid` or `.midi` file (format 0 or 1, up to 2 MiB). Pick one pitched part up to 4 minutes and 1,000 notes. | The importer keeps the highest note at simultaneous starts and shortens overlaps to make one melodic line. | **Download saved MIDI** exports the whole saved study at the current tempo, even while you practice one phrase. |
+
+### Practice one phrase
+
+Open a saved audio or MIDI study. It starts at the first playable group of up to 12 notes. Pick another **Phrase** or choose **All phrases** for the whole song.
+
+1. **Compare pitches.** Exact uses the source pitches. Best fit appears when a different shift helps. It prioritizes playable notes, then fewer bends and shorter moves. A missing note takes its time as a rest.
+2. **Hear it → Follow → Recall.** Listen once, play along with silent highlights, then hide the tab. Tap **Reveal the tab** to check yourself.
+3. **Repeat.** Turn on Loop and press Play for continuous practice. Reload the same page to return to the selected phrase and pitch. The saved study and your lesson progress stay unchanged.
 
 **Need the F♯ map mid-edit?** Open the map and go back. Your title, pitches, times and fit settings survive navigation and reload in the same tab. Choose **Relink recording** to compare with the original audio without reanalyzing it. **Discard draft** brings back the last saved notes.
 

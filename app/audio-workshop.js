@@ -3,7 +3,9 @@
 const HarpAudioWorkshop = (() => {
   const { maxFileBytes, maxDurationSeconds } = HarpAudioAnalysis.limits;
   const audioLimits = { duration: maxDurationSeconds, notes: 1000 };
-  const midiLimits = { duration: 120.1, notes: 500 };
+  // Allow for MIDI tick and tempo rounding at the four-minute boundary.
+  const midiLimits = { duration: 240.01, notes: 1000 };
+  const phraseSize = 12;
   const referenceTempo = 72;
   const { blow, draw, noteName } = HarpCourse;
   const straight = new Map();
@@ -34,19 +36,32 @@ const HarpAudioWorkshop = (() => {
     }, { straight: 0, bends: 0, unavailable: 0 });
   }
 
-  function suggestShift(notes, includeBends) {
-    let best = 0;
-    let bestScore = -1;
-    const offsets = [0, ...Array.from({ length: 24 }, (_, i) => [i + 1, -i - 1]).flat()];
-    for (const shift of offsets) {
-      const count = fits(notes, shift);
-      const score = (includeBends ? count.straight + count.bends : count.straight) * 1000 + count.straight;
-      if (score > bestScore) {
-        best = shift;
-        bestScore = score;
-      }
+  function fitAt(notes, shift, includeBends) {
+    let previous, travel = 0, playable = 0, bends = 0;
+    for (const note of notes) {
+      const match = identify(note.midi + shift);
+      if (!match || (match.bend && !includeBends)) continue;
+      playable++;
+      if (match.bend) bends++;
+      if (previous) travel += Math.abs(previous - match.hole);
+      previous = match.hole;
     }
-    return best;
+    return { shift, playable, bends, travel };
+  }
+
+  function suggestShift(notes, includeBends) {
+    const offsets = [0, ...Array.from({ length: 24 }, (_, i) => [i + 1, -i - 1]).flat()];
+    return offsets.map(shift => fitAt(notes, shift, includeBends))
+      .sort((a, b) => b.playable - a.playable || a.bends - b.bends || a.travel - b.travel)[0].shift;
+  }
+
+  function phraseFits(clip, index) {
+    const notes = clip.notes.slice(index * phraseSize, (index + 1) * phraseSize);
+    const best = suggestShift(notes, clip.includeBends);
+    return [...new Set([0, best, clip.shift])].map(shift => ({
+      ...fitAt(notes, shift, clip.includeBends), total: notes.length,
+      saved: shift === clip.shift, best: shift === best
+    }));
   }
 
   function validateClip(clip) {
@@ -110,8 +125,8 @@ const HarpAudioWorkshop = (() => {
     });
     if (fromMidi && clip.duration - time >= gapThreshold) rows.at(-1).push({ midi: null, beats: (clip.duration - time) * bpm / 60 });
     const phrases = [];
-    for (let i = 0; i < rows.length; i += 12) {
-      phrases.push({ title: "Phrase " + (phrases.length + 1), events: rows.slice(i, i + 12).flat() });
+    for (let i = 0; i < rows.length; i += phraseSize) {
+      phrases.push({ title: "Phrase " + (phrases.length + 1), events: rows.slice(i, i + phraseSize).flat() });
     }
     const holes = phrases.flatMap((phrase) => phrase.events).filter((note) => note.hole).map((note) => note.hole);
     const low = Math.min(...holes);
@@ -177,7 +192,7 @@ const HarpAudioWorkshop = (() => {
         <p>Load a melody and see where it fits on your F♯ harp.</p></header>
       <section class="content-panel import-start" aria-labelledby="audio-source-title">
         <h2 id="audio-source-title">Choose a melody file</h2>
-        <p>Choose a clear solo MP3 or WAV up to ${maxDurationSeconds / 60} minutes and ${maxFileBytes / 1024 ** 2} MiB, or a MIDI file up to 2 MiB with a pitched part up to 2 minutes.</p>
+        <p>Choose a solo MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part from a file up to 2 MiB. Up to 4 minutes and 1,000 notes per study.</p>
         <div class="form-actions">
           <button type="button" class="button primary" id="choose-audio">Choose audio</button>
           <button type="button" class="button" id="choose-midi">Choose MIDI</button>
@@ -506,7 +521,7 @@ const HarpAudioWorkshop = (() => {
       if (!part) return;
       const { duration, notes, simplified } = HarpMidi.melody(part);
       if (!notes.length || !Number.isFinite(duration) || duration <= 0 || duration > midiLimits.duration || notes.length > midiLimits.notes) {
-        status("Choose a MIDI part with playable-length notes, up to 2 minutes and 500 notes.");
+        status("Choose a MIDI part with playable-length notes, up to 4 minutes and 1,000 notes.");
         return;
       }
       clearSource();
@@ -722,5 +737,5 @@ const HarpAudioWorkshop = (() => {
     };
   }
 
-  return { render, validateClip, toSong, identify, fits, suggestShift };
+  return { render, validateClip, toSong, identify, fits, suggestShift, phraseFits };
 })();

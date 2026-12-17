@@ -244,6 +244,21 @@ function renderPractice(entry, isSong, openingReview = false) {
   const activeLesson = !isSong && entry === resumeLesson();
   const position = activeLesson ? progress.position : null;
   view = { entry, isSong, openingReview, activeLesson, step: 0, events: [], preview: null, completedCycles: 0 };
+  if (isSong && entry.category === "Imported") {
+    view.study = byId(progress.pieces, entry.id);
+    const controls = document.createElement("div");
+    controls.id = "study-controls";
+    controls.innerHTML = '<div id="study-fits" role="group" aria-label="Practice pitch"></div>';
+    controls.prepend($("phrase-control"));
+    $("phrase-guide").prepend(controls);
+    controls.addEventListener("click", event => {
+      const option = event.target.closest("[data-shift]");
+      if (!option) return;
+      const shift = Number(option.dataset.shift);
+      loadPhrase(Number($("phrase").value), false, shift);
+      controls.querySelector('[aria-pressed="true"]').focus();
+    });
+  }
   showSaveStatus();
   if (!isSong) HarpOnboarding.mount($("onboarding-launcher"));
   if (!activeLesson) {
@@ -403,7 +418,7 @@ function renderStepTip() {
 
 function renderPhraseGuide(mode = "") {
   $("reference-panel").hidden = !view.hasReferences;
-  if (!view.focus) return;
+  if (!view.focus && !view.study) return;
   const opening = view.entry.id === recallLessonId && view.step === 0;
   const recalled = mode === "memory";
   const matching = mode === "ear";
@@ -411,7 +426,11 @@ function renderPhraseGuide(mode = "") {
   view.guideMode = mode;
   closeEarDrill?.();
   closeEarDrill = null;
-  view.focus.hideNotes(withoutTab);
+  view.focus?.hideNotes(withoutTab);
+  if (view.study) {
+    $("study-controls").hidden = withoutTab;
+    $("lesson-meta").lastElementChild.hidden = withoutTab;
+  }
   $("phrase-guide").hidden = false;
   $("practice-bench").hidden = withoutTab;
   $("practice-player").hidden = withoutTab;
@@ -422,7 +441,7 @@ function renderPhraseGuide(mode = "") {
   $("ear-guide").hidden = !matching;
   $("phrase-guide-title").textContent = matching ? "Match by ear" : recalled ? "Your turn" : "Practice modes";
   $("phrase-guide-title").classList.toggle("sr-only", !withoutTab);
-  $("phrase-guide-tip").classList.toggle("sr-only", !withoutTab);
+  $("phrase-guide-tip").classList.toggle("sr-only", !withoutTab && !view.study);
   $("phrase-guide-tip").hidden = matching;
   const prompts = {
     hear: "Listen and watch the highlighted holes.",
@@ -430,6 +449,7 @@ function renderPhraseGuide(mode = "") {
     memory: "Play the pattern from memory, then reveal the tab to check."
   };
   $("phrase-guide-tip").textContent = prompts[mode] || "Listen, play along, then try it from memory.";
+  if (view.study && !mode) $("phrase-guide-tip").textContent = view.fitTip || "Listen, follow, then try from memory.";
   $("phrase-guide-actions").querySelectorAll("[data-guide]").forEach((button) => {
     button.hidden = button.dataset.guide === "ear" && !opening;
     button.setAttribute("aria-pressed", String(button.dataset.guide === mode));
@@ -523,16 +543,62 @@ function openStep(index) {
     $("lesson-action").innerHTML = '<button class="button" type="button" id="advance">Next step →</button>';
     $("advance").addEventListener("click", () => focusStep(index + 1));
   } else $("lesson-action").innerHTML = `<a class="button primary" href="#review/${entry.id}">Self-check →</a>`;
-  loadPhrase(-1);
+  if (!view.study) return loadPhrase(-1);
+  $("download-midi").textContent = "Download saved MIDI";
+  const options = $("phrase").options;
+  const first = step.phrases.findIndex(phrase => phrase.events.some(note => note.midi !== null));
+  step.phrases.forEach((phrase, i) => {
+    if (phrase.events.every(note => note.midi === null)) {
+      options[i + 1].disabled = true;
+      options[i + 1].textContent += " · Rests";
+    }
+  });
+  const last = history.state;
+  const resume = last?.study === entry.id && Number.isInteger(last.index) && last.index >= -1
+    && options[last.index + 1] && !options[last.index + 1].disabled;
+  $("phrase").value = String(resume ? last.index : first);
+  loadPhrase(Number($("phrase").value), false, resume ? last.shift : undefined);
 }
 
-function loadPhrase(index, drill = false) {
+function studyPattern(index, requestedShift) {
+  const { entry, study } = view;
+  const fits = index < 0 ? [] : HarpAudioWorkshop.phraseFits(study, index);
+  const shift = fits.find(f => f.shift === requestedShift && f.playable)?.shift ?? study.shift;
+  $("study-fits").replaceChildren(...fits.map(f => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button toggle";
+    button.dataset.shift = f.shift;
+    button.disabled = !f.playable;
+    button.setAttribute("aria-pressed", String(f.shift === shift));
+    const label = f.shift === 0 ? "Exact" : (f.best ? "Best fit " : "Saved ") + (f.shift > 0 ? "+" : "") + f.shift;
+    button.textContent = label + " · " + f.playable + "/" + f.total + " notes · " + f.bends + (f.bends === 1 ? " bend" : " bends");
+    return button;
+  }));
+  const active = fits.find(f => f.shift === shift);
+  view.fitTip = !active ? "Choose a phrase to compare pitches." :
+    (active.playable < active.total ? "Missing notes become rests. " : "") +
+    (fits.length > 1 ? "Pitch changes apply to this practice only." : "Listen, follow, then try from memory.");
+  renderPhraseGuide();
+  try { history.replaceState({ study: entry.id, index, shift }, ""); }
+  catch { $("phrase-guide-tip").textContent = "Practice works, but this selection may reset on reload."; }
+  const pattern = shift === study.shift ? entry : HarpAudioWorkshop.toSong({ ...study, shift });
+  const phrases = index < 0 ? pattern.phrases : [pattern.phrases[index]];
+  const { holes, bends } = HarpStudySearch.noteInfo(phrases);
+  $("lesson-meta").lastElementChild.textContent = (holes.length === 1 ? "Hole " : "Holes ") + holes.sort((a,b) => a-b).join(", ");
+  $("lane-hint").textContent = "Tap a note to hear it." + (bends ? " ′ marks a bend." : "");
+  $("lesson-goal").textContent = shift === study.shift ? entry.description :
+    shift === 0 ? "Practice at source pitch" : "Practice shift · " + (shift > 0 ? "+" : "") + shift + " semitones";
+  return pattern;
+}
+
+function loadPhrase(index, drill = false, shift) {
   stopPhrasePlayback();
   cancelTempoSteps();
   if (view.range) engine.setLoop(view.fullLoop);
   view.range = null;
   view.rangeDraft = null;
-  const group = view.isSong ? view.entry : view.entry.steps[view.step];
+  const group = view.study ? studyPattern(index, shift) : view.isSong ? view.entry : view.entry.steps[view.step];
   view.drillActive = drill && Boolean(group.drill);
   view.focus?.showStep(group, view.drillActive);
   const phrases = view.drillActive ? [group.drill.phrase] : index < 0 ? group.phrases : [group.phrases[index]];
