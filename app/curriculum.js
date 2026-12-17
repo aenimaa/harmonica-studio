@@ -84,7 +84,7 @@ const HarpCourse = (() => {
     }
   ];
   const song = (id) => songs.find((entry) => entry.id === id);
-  const step = (title, cue, tip, ...phrases) => ({ title, cue, tip, phrases });
+  const step = (cueId, title, cue, tip, ...phrases) => ({ cueId, title, cue, tip, phrases });
   const check = (target, total, instruction) => ({ target, total, instruction });
   const lessons = [
     {
@@ -93,9 +93,9 @@ const HarpCourse = (() => {
       check: check(4, 5, "Lift the harp and return to hole 4. Count each clear blow out of five."),
       refs: [references.single, references.gentle],
       steps: [
-        step("Hold the harp", "Numbers up. Put hole 1 on your left, then find the stamped 4.", "Hold it with a relaxed thumb and index finger. Bring the harp to you and keep your shoulders loose.", phrase("Find your anchor", "4:2 r:2 4:2")),
+        step("grip", "Hold the harp", "Numbers up. Put hole 1 on your left, then find the stamped 4.", "Hold it with a relaxed thumb and index finger. Bring the harp to you and keep your shoulders loose.", phrase("Find your anchor", "4:2 r:2 4:2")),
         {
-          ...step("Make one sound", "Rest the harp inside relaxed lips. Breathe gently out through 4.",
+          ...step("isolate", "Make one sound", "Rest the harp inside relaxed lips. Breathe gently out through 4.",
             "Hear two pitches? Move a tiny amount left or right until the sound clears. Use a little less air.", phrase("Gentle blows", "4:2 r:2 4:2 r:2 4:2")),
           drill: {
             title: "Hold a clean note",
@@ -103,7 +103,7 @@ const HarpCourse = (() => {
             phrase: phrase("Hold and rest", "4:3 r:2")
           }
         },
-        step("Find 4 again", "Lift off, look away, and use the position of 4 to return.", "Look once to reset. Count from the left edge to four and try again with your eyes off the screen.", phrase("Listen, then try five", "4:2 r 4:2 r 4:2 r 4:2 r 4:2"))
+        step("anchor", "Find 4 again", "Lift off, look away, and use the position of 4 to return.", "Look once to reset. Count from the left edge to four and try again with your eyes off the screen.", phrase("Listen, then try five", "4:2 r 4:2 r 4:2 r 4:2 r 4:2"))
       ]
     },
     {
@@ -112,9 +112,9 @@ const HarpCourse = (() => {
       check: check(4, 5, "Try five blow → draw → blow patterns on 4. Count each clean pattern."),
       refs: [references.breath, references.gentle],
       steps: [
-        step("Start with a blow", "Find 4 by its stamp, then make two gentle blows.", "Let the lips stay soft and lower the airflow if the tone wavers.", phrase("Find your anchor", "4:2 r 4:2")),
+        step("two-blows", "Start with a blow", "Find 4 by its stamp, then make two gentle blows.", "Let the lips stay soft and lower the airflow if the tone wavers.", phrase("Find your anchor", "4:2 r 4:2")),
         {
-          ...step("Reverse your breath", "Stay on 4. Breathe in for draw and out for blow.",
+          ...step("one-hole-breath", "Reverse your breath", "Stay on 4. Breathe in for draw and out for blow.",
             "If a neighbor sounds, reset the harp on the same spot before changing your breath.", phrase("Blow · draw · blow", "4:2 -4:2 4:2 r:2")),
           drill: {
             title: "Switch from blow to draw",
@@ -123,7 +123,7 @@ const HarpCourse = (() => {
           },
           reference: ref("Tomlin Leckie · Draw notes at 4:22 (C harp demo)", "https://www.youtube.com/watch?v=9w8QYW5Wsh0&t=262s")
         },
-        step("Keep the harp still", "Try the full pattern with your eyes off the lane.", "If the inhale feels rushed, lower the tempo and leave a count of rest.", phrase("Repeat the switch", "4 -4 4 r 4 -4 4"))
+        step("repeat-switch", "Keep the harp still", "Try the full pattern with your eyes off the lane.", "If the inhale feels rushed, lower the tempo and leave a count of rest.", phrase("Repeat the switch", "4 -4 4 r 4 -4 4"))
       ]
     },
     {
@@ -133,7 +133,7 @@ const HarpCourse = (() => {
       refs: [references.single, references.buns],
       steps: [
         {
-          ...step("Find 4 by feel", "Match the first model sound with a soft blow on 4.",
+          ...step("anchor-feel", "Find 4 by feel", "Match the first model sound with a soft blow on 4.",
             "Check the number once, then look away and try again.", phrase("Home on 4", "4:2 r 4:2")),
           drill: {
             title: "Warm up on holes 4 and 5",
@@ -142,12 +142,12 @@ const HarpCourse = (() => {
           }
         },
         {
-          ...step("Move one space", "Keep your lips still and slide the harp left to reach 5. Then return to 4.",
+          ...step("right-and-back", "Move one space", "Keep your lips still and slide the harp left to reach 5. Then return to 4.",
             "Pause your breath while the harp slides. Use the stamped numbers to check where you land.", phrase("4 · 5 · 4", "4:2 5:2 4:2 r:2")),
           movement: { from: 4, to: 5 },
           reference: ref("Tomlin Leckie · Shift to the next hole at 5:00 (C harp demo)", "https://www.youtube.com/watch?v=9w8QYW5Wsh0&t=300s")
         },
-        step("Play a first phrase", "Start on 5 blow, then slide to 4 draw and stay for 4 blow.", "Learn the slide and the breath change separately, then put them together.", phrase("Hot Cross Buns opening", "5 -4 4:2 5 -4 4:2"))
+        step("slide-draw", "Play a first phrase", "Start on 5 blow, then slide to 4 draw and stay for 4 blow.", "Learn the slide and the breath change separately, then put them together.", phrase("Hot Cross Buns opening", "5 -4 4:2 5 -4 4:2"))
       ]
     },
     {
@@ -156,9 +156,9 @@ const HarpCourse = (() => {
       check: check(2, 2, "Play the whole tune twice at a steady tempo. Count the takes you finished without stopping."),
       refs: song("hot-cross-buns").refs,
       steps: [
-        step("Recall the opening", "Start at 5. Follow the three-note descent.", "Find 4, then move one hole right to set up the first note.", song("hot-cross-buns").phrases[0]),
-        step("Add the middle", "Play two short notes per beat: four blows, then four draws on 4.", "Try four gentle 'ta' starts on one breath before switching direction.", song("hot-cross-buns").phrases[1]),
-        step("Play the full tune", "Join all three phrases. Hold the last note of each three-note descent for two beats.", "Loop the phrase where you paused, then play the whole tune again.", ...song("hot-cross-buns").phrases)
+        step("right", "Recall the opening", "Start at 5. Follow the three-note descent.", "Find 4, then move one hole right to set up the first note.", song("hot-cross-buns").phrases[0]),
+        step("short-attacks", "Add the middle", "Play two short notes per beat: four blows, then four draws on 4.", "Try four gentle 'ta' starts on one breath before switching direction.", song("hot-cross-buns").phrases[1]),
+        step("buns-return", "Play the full tune", "Join all three phrases. Hold the last note of each three-note descent for two beats.", "Loop the phrase where you paused, then play the whole tune again.", ...song("hot-cross-buns").phrases)
       ]
     },
     {
@@ -167,9 +167,9 @@ const HarpCourse = (() => {
       check: check(2, 3, "Try the opening and answer three times. Count the clean pairs."),
       refs: song("mary").refs,
       steps: [
-        step("Find the three holes", "Blow on 4, then 5, then 6. Return to 4.", "Use the stamped 4 and count two spaces to 6.", phrase("4 through 6", "4 5 6:2 5 4:2")),
-        step("Learn the opening", "Start on 5. Drop to 4 and come back to repeat 5.", "Isolate the first four notes before adding the repeated blows.", song("mary").phrases[0]),
-        step("Add the answer", "Play the opening, then finish the answer on 6 blow.", "Play 5 → 6 twice by itself before connecting the phrases.", ...song("mary").phrases.slice(0, 2))
+        step("reach-six", "Find the three holes", "Blow on 4, then 5, then 6. Return to 4.", "Use the stamped 4 and count two spaces to 6.", phrase("4 through 6", "4 5 6:2 5 4:2")),
+        step("mary-opening", "Learn the opening", "Start on 5. Drop to 4 and come back to repeat 5.", "Isolate the first four notes before adding the repeated blows.", song("mary").phrases[0]),
+        step("five-to-six", "Add the answer", "Play the opening, then finish the answer on 6 blow.", "Play 5 → 6 twice by itself before connecting the phrases.", ...song("mary").phrases.slice(0, 2))
       ]
     },
     {
@@ -178,9 +178,9 @@ const HarpCourse = (() => {
       check: check(2, 2, "Try two full takes. Count the ones you finished at a steady pace without stopping."),
       refs: [references.mary, references.rhythm],
       steps: [
-        step("Reconnect the opening", "Tap the beat softly while the opening plays.", "Loop the opening at a tempo you can follow easily.", song("mary").phrases[0]),
-        step("Learn the ending", "Keep the last blow on 4 for four counts.", "Count silently through the held note and let the next breath wait.", ...song("mary").phrases.slice(2)),
-        step("Try a full take", "Run the whole tune. Turn sound off for a visual guide.", "Repeat this check on another day to see if the tune sticks.", ...song("mary").phrases)
+        step("mary-pulse", "Reconnect the opening", "Tap the beat softly while the opening plays.", "Loop the opening at a tempo you can follow easily.", song("mary").phrases[0]),
+        step("four-count", "Learn the ending", "Keep the last blow on 4 for four counts.", "Count silently through the held note and let the next breath wait.", ...song("mary").phrases.slice(2)),
+        step("mary-finish", "Try a full take", "Run the whole tune. Turn sound off for a visual guide.", "Repeat this check on another day to see if the tune sticks.", ...song("mary").phrases)
       ]
     },
     {
@@ -189,9 +189,9 @@ const HarpCourse = (() => {
       check: check(2, 3, "Play the scale three times. Count clean runs with the correct breath order."),
       refs: [references.hohner, references.guide],
       steps: [
-        step("Begin on 4", "Alternate blow and draw on both 4 and 5.", "Say the direction before playing. Let the ear hear four steps upward.", phrase("Lower half", "4 -4 5 -5:2")),
-        step("Reverse on 7", "On 7 the rising order is draw, then blow.", "Loop 6 draw → 7 draw → 7 blow until the direction feels natural.", phrase("Upper half", "6 -6 -7 7:2")),
-        step("Climb the scale", "Connect both halves, holding the final 7 blow.", "Keep the last draw and blow in one spot on 7.", phrase("F♯ major", "4 -4 5 -5 6 -6 -7 7:2"))
+        step("scale-breath", "Begin on 4", "Alternate blow and draw on both 4 and 5.", "Say the direction before playing. Let the ear hear four steps upward.", phrase("Lower half", "4 -4 5 -5:2")),
+        step("reverse-seven", "Reverse on 7", "On 7 the rising order is draw, then blow.", "Loop 6 draw → 7 draw → 7 blow until the direction feels natural.", phrase("Upper half", "6 -6 -7 7:2")),
+        step("scale-top", "Climb the scale", "Connect both halves, holding the final 7 blow.", "Keep the last draw and blow in one spot on 7.", phrase("F♯ major", "4 -4 5 -5 6 -6 -7 7:2"))
       ]
     },
     {
@@ -200,9 +200,9 @@ const HarpCourse = (() => {
       check: check(2, 3, "Try three openings. Count the ones where the jump and the final two-count note land cleanly."),
       refs: song("twinkle").refs,
       steps: [
-        step("Aim across one hole", "Play 4 blow, skip 5, and land on 6 blow.", "Start on 4 and count two spaces. Practice the silent move before sounding 6.", phrase("The jump", "4:2 6:2 4:2 6:2")),
-        step("Connect the opening", "Stay on 6 through both draw notes and the long blow.", "Trace the breath arrows on 6 while the model plays once.", song("twinkle").phrases[0]),
-        step("Try the full melody", "Hold the final note of each line for two counts.", "Work on one phrase at a time, then return to the whole song.", ...song("twinkle").phrases)
+        step("skip-five", "Aim across one hole", "Play 4 blow, skip 5, and land on 6 blow.", "Start on 4 and count two spaces. Practice the silent move before sounding 6.", phrase("The jump", "4:2 6:2 4:2 6:2")),
+        step("six-breath", "Connect the opening", "Stay on 6 through both draw notes and the long blow.", "Trace the breath arrows on 6 while the model plays once.", song("twinkle").phrases[0]),
+        step("twinkle-hold", "Try the full melody", "Hold the final note of each line for two counts.", "Work on one phrase at a time, then return to the whole song.", ...song("twinkle").phrases)
       ]
     }
   ];

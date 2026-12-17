@@ -53,7 +53,8 @@ function setRoute(focus = false) {
   if (route === "main" && focus) return;
   HarpProgress.refresh();
   const review = route === "review" && view && !view.isSong && id === view.entry.id
-    ? { active: view.activeLesson, bpm: engine.state.bpm } : null;
+    ? { active: view.activeLesson, bpm: engine.state.bpm, phrase: view.range && Number($("phrase").value) < 0
+      ? view.events.slice(0, view.range.start).filter(n => n.phraseEnd).length : Number($("phrase").value) } : null;
   if (view?.tempoSteps) cancelTempoSteps();
   if (view?.range) engine.setLoop(view.fullLoop);
   if (view?.modelSettings) stopPhrasePlayback();
@@ -341,6 +342,16 @@ function renderPractice(entry, isSong, openingReview = false) {
       renderSteps();
     });
     $("retry-cue").addEventListener("change", renderStepTip);
+    $("retry-target").addEventListener("click", () => {
+      const start = Number($("retry-target").dataset.start);
+      applyRange({ start, end: Number($("retry-target").dataset.end) });
+      engine.setLoop(false);
+      $("tip").open = false;
+      $("play").focus();
+      choosePhraseGuide($("phrase-guide-actions").querySelector('[data-guide="try"]'));
+      $("range-cue").textContent = "One silent retry";
+      $("range-cue").append(" ", $("range-clear"));
+    });
     $("steps").addEventListener("click", (event) => {
       const button = event.target.closest("[data-step]");
       if (button) focusStep(Number(button.dataset.step));
@@ -351,8 +362,8 @@ function renderPractice(entry, isSong, openingReview = false) {
 
 function renderSteps() {
   const warmup = Math.round(progress.duration * 0.2);
-  const practice = Math.ceil(progress.duration * 0.5);
-  const times = [warmup, practice, progress.duration - warmup - practice];
+  const review = HarpChecks.reviewMinutes(progress.duration);
+  const times = [warmup, progress.duration - warmup - review, review];
   $("steps").innerHTML = view.entry.steps.map((step, index) => `<button class="step" type="button" data-step="${index}" ${index === view.step ? 'aria-current="step"' : ""}>
     <small>${["Warmup", "Learn", "Review"][index]} · ${times[index]} min</small><b>${step.title}</b></button>`).join("");
 }
@@ -367,12 +378,22 @@ function renderStepTip() {
   const step = view.entry.steps[view.step];
   const issue = $("retry-cue").value;
   const container = $("tip-visual");
+  const retry = $("retry-target");
+  retry.hidden = true;
   if (issue) {
     const active = view.preview || view.events[absoluteNoteIndex()];
     const matches = (note) => note?.hole && (issue !== "draw" || note.breath === "draw");
-    const target = matches(active) ? active : step.phrases.flatMap((phrase) => phrase.events).find(matches);
+    const target = matches(active) && view.events.includes(active) ? active : view.events.find(matches);
     if (target) {
       $("step-tip").textContent = HarpLessonCues.renderRetry(issue, target, container);
+      if (view.focus) {
+        const index = view.events.indexOf(target);
+        const start = issue === "draw" && index && view.events[index-1].hole ? index-1 : index;
+        retry.dataset.start = start;
+        retry.dataset.end = index;
+        retry.textContent = "Retry · " + view.events.slice(start,index+1).map(tab).join(" → ");
+        retry.hidden = false;
+      }
       return;
     }
   }
@@ -471,8 +492,6 @@ function openStep(index) {
     $("retry-cue-label").hidden = entry.stage > 2;
     const retry = $("retry-cue");
     retry.value = "";
-    retry.querySelector('option[value="draw"]').disabled = !step.phrases.some((phrase) => phrase.events.some((note) => note.breath === "draw"));
-    renderStepTip();
     $("tip").open = false;
   }
   const refs = [step.reference, ...entry.refs].filter(Boolean);
@@ -530,6 +549,12 @@ function loadPhrase(index, drill = false) {
       <b aria-hidden="true">${tab(note)}</b><small aria-hidden="true">${isRest ? "Rest" : noteName(note.midi)}</small>${length}</button>`;
   }).join("");
   view.focus?.drawRhythm(view.events, view.drillActive);
+  if (!view.isSong) {
+    const drawOption = $("retry-cue").querySelector('option[value="draw"]');
+    drawOption.disabled = !view.events.some(note => note.breath === "draw");
+    if (drawOption.disabled && $("retry-cue").value === "draw") $("retry-cue").value = "";
+    renderStepTip();
+  }
   $("playback-message").textContent = "";
   loadCurrentPhrase();
   renderRangeControls();
@@ -698,6 +723,7 @@ function markRangePoint(index) {
 function renderRangeControls() {
   const { range, rangeDraft } = view;
   const cue = $("range-cue");
+  if (cue.contains($("range-clear"))) $("range-start").after($("range-clear"));
   const picking = Boolean(rangeDraft);
   const [a, b] = rangeDraft || [];
   const selected = b !== undefined ? { start: Math.min(a, b), end: Math.max(a, b) } : range;
@@ -799,33 +825,55 @@ function renderTempoSteps(state) {
 }
 
 function renderReview(lesson, scheduled, review) {
-  const { total, target, instruction } = lesson.check;
   const activeCheck = !scheduled && review?.active !== false && lesson === resumeLesson();
-  const bpm = review?.bpm ?? (activeCheck ? progress.position?.bpm : null) ?? lesson.bpm;
+  const bpm = review?.bpm ?? (scheduled ? dueReviews(sortedPractice()).find(r => r.lesson === lesson)?.bpm : null)
+    ?? (activeCheck ? progress.position?.bpm : null) ?? lesson.bpm;
+  const index = Math.max(0, review?.phrase ?? 0);
+  const plan = HarpChecks.plan(lesson, bpm, progress.duration, index);
+  const partial = !plan.fits || review?.phrase >= 0;
+  const { total, target, instruction } = partial
+    ? { total: 1, target: 1, instruction: "Play this phrase once. Only the full check counts toward the lesson." }
+    : lesson.check;
+  const canSplit = lesson.steps[2].phrases.length > 1;
+  const seconds = partial ? plan.shortSeconds : plan.seconds;
   main.innerHTML = heading(scheduled ? "Recall the lesson" : activeCheck ? "How did it go?" : "Lesson preview", lesson.title) + `
     <form class="content-panel review-form" id="review-form">
-      <h2>Try it from memory</h2><p>${instruction}</p>
+      <h2>${partial ? "Phrase · " + esc(plan.phrase.title) : "Try it from memory"}</h2>
+      <p>${bpm} BPM · about ${seconds}s · ${HarpChecks.reviewMinutes(progress.duration)} min review</p>
+      <p>${instruction}</p>
+      ${partial ? `<button type="button" class="button" id="full-check">Full check · ${plan.seconds}s${plan.fits ? "" : " · switch to " + plan.required + " min"}</button>`
+        : canSplit ? '<button type="button" class="button" id="short-check">Check one phrase instead</button>' : ""}
       <fieldset><legend>Clean attempts out of ${total}</legend><div class="score-options">
         ${Array.from({ length: total + 1 }, (_, score) => `<label><input required type="radio" name="score" value="${score}"><span>${score}</span></label>`).join("")}
       </div></fieldset>
-      <p>Session target · ${target} out of ${total}</p>
+      <p>${partial ? "Phrase" : "Session"} target · ${target} out of ${total}</p>
       <label class="form-label" for="practice-note">Practice note <small>(optional)</small></label>
-      <textarea maxlength="500" id="practice-note" placeholder="What clicked? Where did you get stuck?"></textarea>
+      <textarea maxlength="500" id="practice-note" placeholder="${lesson.id === "first-sound" ? "Which cue helped? Where did you pause?" : "Which transition needs another try?"}"></textarea>
       <div class="form-actions"><button class="button primary" type="submit">Save practice</button><a class="button" href="#lesson/${lesson.id}">Back to lesson</a></div>
       <p id="review-message" role="status"></p><div id="review-next" class="form-actions"></div>
     </form>`;
+  function changeCheck(phrase) {
+    const note = $("practice-note").value;
+    if (phrase < 0 && !plan.fits) saveProgress({ duration: plan.required });
+    renderReview(lesson, scheduled, { active: activeCheck, bpm, phrase });
+    $("practice-note").value = note;
+    $("review-form").querySelector("input").focus();
+  }
+  $("full-check")?.addEventListener("click", () => changeCheck(-1));
+  $("short-check")?.addEventListener("click", () => changeCheck(0));
   $("review-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const score = Number(new FormData(event.currentTarget).get("score"));
     const next = lessons[lessons.indexOf(lesson) + 1];
     const record = { lesson: lesson.id, date: new Date().toISOString(), score, bpm, note: $("practice-note").value.trim() };
-    const stored = saveProgress({ record, activeCheck });
-    if (stored) HarpOnboarding.record("lesson");
+    if (partial) record.phrase = index;
+    const stored = saveProgress({ record, activeCheck: activeCheck && !partial });
+    if (stored && !partial) HarpOnboarding.record("lesson");
     event.currentTarget.querySelectorAll("input, textarea, button").forEach((control) => { control.disabled = true; });
     $("review-message").textContent = stored
-      ? (score >= target ? "Saved. You met this session’s target." : "Saved. Try the lesson again when you’re ready.")
+      ? partial ? "Phrase saved. Your lesson stays in place." : (score >= target ? "Saved. You met this session’s target." : "Saved. Try the lesson again when you’re ready.")
       : "Saved for this tab. Export a backup from the practice log before closing.";
-    $("review-next").innerHTML = (activeCheck && score >= target && next && progress.resume === next.id
+    $("review-next").innerHTML = (!partial && activeCheck && score >= target && next && progress.resume === next.id
       ? `<a class="button primary" href="#lesson/${next.id}">Next session →</a>`
       : '<a class="button" href="#practice">Back to saved lesson →</a>')
       + '<a class="button" href="#progress">View log</a>';
@@ -856,6 +904,16 @@ function revealOpening(attempt, stored, focus = false) {
   const saved = stored ? "" : " Export a backup from Progress before closing this tab.";
   renderPractice({ ...song, origin: "Opening review", bpm: attempt.bpm, phrases: [song.phrases[0]], refs: [],
     description: `${recallResults[attempt.result]}.${saved} Try again with the tab.` }, true, true);
+  if (attempt.result !== "clean") {
+    $("lesson-action").insertAdjacentHTML("afterbegin", '<button class="button" data-transition="0">Slide · 5↑ → 4↓</button><button class="button" data-transition="1">Switch · 4↓ → 4↑</button>');
+    $("lesson-action").addEventListener("click", event => {
+      const start = Number(event.target.dataset.transition);
+      if (!Number.isInteger(start)) return;
+      applyRange({ start, end: start + 1 });
+      engine.setLoop(false);
+      void togglePlay();
+    });
+  }
   if (focus) main.focus({ preventScroll: true });
 }
 
@@ -910,7 +968,7 @@ function renderProgress() {
       ${rows.length ? rows.map((entry) => {
         const lesson = byId(lessons, entry.lesson);
         return `<article class="log-row"><strong>${lesson.title}</strong><time datetime="${esc(entry.date)}">${new Date(entry.date).toLocaleDateString()}</time>
-          <span class="${entry.score >= lesson.check.target ? "met" : ""}">${entry.score}/${lesson.check.total} · ${entry.bpm} BPM</span>
+          <span class="${entry.score >= lesson.check.target ? "met" : ""}">${entry.phrase === undefined ? entry.score + "/" + lesson.check.total : "Phrase · " + esc(lesson.steps[2].phrases[entry.phrase].title) + " · " + entry.score + "/1"} · ${entry.bpm} BPM</span>
           ${entry.note ? `<p>${esc(entry.note)}</p>` : ""}</article>`;
       }).join("") : "<p>Save a self-check at the end of a lesson to add your first entry.</p>"}
     </section>

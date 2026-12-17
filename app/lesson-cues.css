@@ -109,6 +109,26 @@
 }
 
 .lesson-cue-index { grid-area: index; margin-bottom: -2px; }
+.lesson-cue-instrument strong { margin-right: 28%; padding-inline: 5px; background: var(--amber); }
+
+.lesson-cue-visual .hand-count, .lesson-cue-visual .pitch-point, .blues-grid .lesson-cue-tile {
+  flex-direction: column;
+  padding: 4px 2px;
+  gap: 3px;
+}
+.lesson-cue-visual .hand-count { width: 40px; }
+.hand-count::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border: 3px solid currentColor;
+  border-radius: 50%;
+}
+.hand-count.hand-open { background: var(--blue-wash); color: var(--blue); }
+.hand-count.hand-open::before { border-top-color: transparent; }
+.pitch-point { width: 42px; margin-bottom: 18px; }
+.pitch-point.lowered { margin: 18px 0 0; color: var(--blue); border-color: currentColor; }
+.lesson-cue-visual.blues-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 260px; }
 .lesson-cue-thumb { grid-area: thumb; margin-top: -2px; }
 
 .lesson-cue-instrument {

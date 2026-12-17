@@ -1,24 +1,8 @@
 "use strict";
 
 const HarpLessonCues = (() => {
-  const visualForStep = new Map([
-    ["Hold the harp", "grip"],
-    ["Make one sound", "isolate"],
-    ["Find 4 again", "anchor"],
-    ["Start with a blow", "isolate"],
-    ["Reverse your breath", "one-hole-breath"],
-    ["Keep the harp still", "one-hole-breath"],
-    ["Find 4 by feel", "anchor"],
-    ["Move one space", "right-and-back"],
-    ["Recall the opening", "right"],
-    ["Add the middle", "short-attacks"],
-    ["Find the three holes", "reach-six"],
-    ["Add the answer", "five-to-six"],
-    ["Learn the ending", "four-count"],
-    ["Reverse on 7", "reverse-seven"],
-    ["Climb the scale", "reverse-seven"],
-    ["Aim across one hole", "skip-five"],
-    ["Connect the opening", "six-breath"]
+  const sharedCues = new Map([
+    ["two-blows", "isolate"], ["anchor-feel", "anchor"], ["scale-top", "reverse-seven"]
   ]);
 
   function element(document, tag, className, text) {
@@ -31,7 +15,7 @@ const HarpLessonCues = (() => {
   function grip(document, diagram) {
     const hold = element(document, "div", "lesson-cue-grip");
     const instrument = element(document, "span", "lesson-cue-instrument");
-    instrument.append(element(document, "span", "", "1"), element(document, "span", "", "10"));
+    instrument.append(element(document, "span", "", "1"), element(document, "strong", "", "4"), element(document, "span", "", "10"));
     hold.append(
       element(document, "span", "lesson-cue-finger lesson-cue-index", "Index"),
       instrument,
@@ -59,12 +43,6 @@ const HarpLessonCues = (() => {
     return caption;
   }
 
-  const breathPatterns = new Map([
-    ["one-hole-breath", [[4, "blow"], [4, "draw"], [4, "blow"]]],
-    ["reverse-seven", [[7, "draw"], [7, "blow"]]],
-    ["six-breath", [[6, "draw"], [6, "draw"], [6, "blow"]]]
-  ]);
-
   function showTabs(document, diagram, events) {
     const spoken = [];
     for (const { hole, breath, beats = 1 } of events) {
@@ -87,6 +65,46 @@ const HarpLessonCues = (() => {
       : "Keep 4 blow sounding for all four counts.";
   }
 
+  function hands(document, diagram, kind) {
+    for (let count = 1; count <= 4; count++) {
+      const open = kind !== "hand-cup" && count > 2;
+      const cell = element(document, "span", "lesson-cue-tile hand-count" + (open ? " hand-open" : ""), count);
+      cell.append(element(document, "small", "", open ? "Open" : "Cup"));
+      diagram.append(cell);
+    }
+    return kind === "hand-cup" ? "Keep a loose cup for four counts on 4 blow. Rest for four."
+      : "On the four-count 4 blow, keep the cup closed for 1 and 2. Open it for 3 and 4.";
+  }
+
+  function pitches(document, diagram, events) {
+    const labels = [];
+    for (const note of events.filter(event => event.hole)) {
+      const name = HarpCourse.noteName(note.midi);
+      const cell = element(document, "span", "lesson-cue-tile pitch-point" + (note.bend ? " lowered" : ""), name);
+      cell.append(element(document, "small", "", note.bend ? "4↓′" : "4↓"));
+      diagram.append(cell);
+      labels.push(name);
+    }
+    return "Draw on 4 for two counts per pitch · " + labels.join(" → ") + ".";
+  }
+
+  function blues(document, diagram, kind) {
+    // Chord roots mark the form. Passing notes in bars 4 and 8 differ from the root.
+    const roots = ["I", "I", "I", "I", "IV", "IV", "I", "I", "V", "IV", "I", "I"];
+    const tabs = { I: "6↑", IV: "4↑", V: "4↓" };
+    const changes = [];
+    diagram.classList.add("blues-grid");
+    for (let bar = kind === "blues-ending" ? 9 : 1; bar <= 12; bar++) {
+      const root = roots[bar - 1];
+      const change = bar > 1 && root !== roots[bar - 2];
+      if (change) changes.push(bar + " · " + tabs[root]);
+      const cell = element(document, "span", "lesson-cue-tile" + (change ? " lesson-cue-blow" : ""), bar);
+      cell.append(element(document, "small", "", root), element(document, "strong", "", change ? tabs[root] : "·"));
+      diagram.append(cell);
+    }
+    return "Four beats per bar. Change on beat 1 of bars " + changes.join(", ") + ".";
+  }
+
   function render(step, container) {
     if (!container) return;
     container.replaceChildren();
@@ -96,21 +114,35 @@ const HarpLessonCues = (() => {
     const figure = element(document, "figure", "lesson-cue");
     const diagram = element(document, "div", "lesson-cue-visual");
     diagram.setAttribute("aria-hidden", "true");
-    const kind = step.tipVisual || visualForStep.get(step.title);
+    const kind = sharedCues.get(step.cueId) || step.cueId;
+    const events = step.phrases.flatMap(phrase => phrase.events);
+    figure.dataset.cueId = step.cueId;
     let caption;
     if (kind === "grip") {
       caption = grip(document, diagram);
     } else if (paths.has(kind)) {
       caption = showPath(document, diagram, paths.get(kind));
-    } else if (breathPatterns.has(kind)) {
-      const events = breathPatterns.get(kind).map(([hole, breath]) => ({ hole, breath }));
-      caption = "Stay on one hole · " + showTabs(document, diagram, events) + ".";
+    } else if (kind.startsWith("hand-")) {
+      caption = hands(document, diagram, kind);
+    } else if (kind.startsWith("bend-") || kind === "draw-reference") {
+      caption = pitches(document, diagram, events);
+    } else if (kind === "blues-ending" || kind === "blues-bars") {
+      caption = blues(document, diagram, kind);
+    } else if (kind === "one-hole-breath" || kind === "repeat-switch") {
+      caption = "Keep the harp still · " + showTabs(document, diagram, events.slice(0, 3)) + ".";
+    } else if (kind === "reverse-seven" || kind === "six-breath") {
+      caption = "Stay on one hole · " + showTabs(document, diagram, events.slice(kind === "six-breath" ? -3 : -2)) + ".";
+    } else if (["high-hold", "verse-hold", "twinkle-hold", "buns-return", "mary-finish", "ode-return", "rock-answer"].includes(kind)) {
+      const phrase = kind === "high-hold" ? step.phrases[0] : step.phrases.at(-1);
+      caption = "Landing · " + showTabs(document, diagram, phrase.events.slice(-3)) + ".";
+    } else if (kind === "compare-endings" || kind.startsWith("set-")) {
+      const ending = kind === "compare-endings" || kind === "set-endings";
+      const notes = step.phrases.map(p => p.events.at(ending ? -1 : 0));
+      caption = (ending ? "Last" : "First") + " notes · " + showTabs(document, diagram, notes) + ".";
     } else if (kind === "four-count" || kind === "short-attacks") {
       caption = pulse(document, diagram, kind);
     } else {
-      const events = step.phrases?.[0]?.events?.slice(0, 4);
-      if (!events?.length) return;
-      caption = "Starting notes · " + showTabs(document, diagram, events) + ".";
+      caption = "Starting notes · " + showTabs(document, diagram, events.slice(0, 4)) + ".";
     }
     figure.append(diagram, element(document, "figcaption", "lesson-cue-caption", caption));
     container.append(figure);
@@ -128,7 +160,8 @@ const HarpLessonCues = (() => {
     if (issue === "neighbors") {
       const holes = [hole - 1, hole, hole + 1].filter((number) => number >= 1 && number <= 10);
       caption = showPath(document, diagram, [holes, [hole], "Hole " + hole + " sounds. Adjacent holes stay quiet."]);
-      instruction = "Use the stamped " + hole + " to line up. Nudge the harp a tiny amount until you hear one note.";
+      diagram.append(element(document, "span", "lesson-cue-tile lesson-cue-arrow", "↔"));
+      instruction = "Line up on " + hole + ". Nudge the harp slightly sideways, then try the same note again.";
     } else {
       const retryNote = { hole, breath: issue === "draw" ? "draw" : breath };
       showTabs(document, diagram, [retryNote]);

@@ -10,6 +10,8 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 
 ## From a first note to a whole tune
 
+Open **Need a cue?** for a visual guide. In the first four lessons, pick a problem to retry just that note or breath change. Self-checks estimate playing time at your tempo, allowing four setup beats per run. A short phrase goes in the log. Complete the full check to advance.
+
 In lessons 1–4, tap **Hear it** to listen once. Choose **Follow** to play along with silent highlights, then **Recall** to hide the tab. Reveal it when you’re ready to check. Each mark below a note shows a count.
 
 | In the app | What you do |

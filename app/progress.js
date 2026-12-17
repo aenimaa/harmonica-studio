@@ -3,7 +3,7 @@
 const HarpProgress = (() => {
   const { lessons } = HarpCourse;
   const byId = (entries, id) => entries.find((entry) => entry.id === id);
-  const recordKey = ({ lesson, date, score, bpm, note }) => JSON.stringify([lesson, date, score, bpm, note]);
+  const recordKey = ({ lesson, date, score, bpm, note, phrase }) => JSON.stringify([lesson, date, score, bpm, note, phrase]);
   const mergeRecords = (a, b) => [...new Map([...a, ...b].map((record) => [recordKey(record), record])).values()];
   const mergePieces = (a, b) => [...new Map([...a, ...b].map((piece) => [piece.id, piece])).values()];
   const lengths = [5, 10, 20];
@@ -31,7 +31,12 @@ const HarpProgress = (() => {
         || !Number.isInteger(record.score) || record.score < 0 || record.score > lesson.check.total
         || !Number.isInteger(record.bpm) || record.bpm < 30 || record.bpm > 200
         || typeof record.note !== "string" || record.note.length > 500) throw new Error("Unrecognized practice entry");
-      return { lesson: record.lesson, date: record.date, score: record.score, bpm: record.bpm, note: record.note };
+      const { phrase } = record;
+      if (phrase !== undefined && (!Number.isInteger(phrase) || !lesson.steps[2].phrases[phrase] || record.score > 1)) {
+        throw new Error("Unrecognized phrase check");
+      }
+      return { lesson: record.lesson, date: record.date, score: record.score, bpm: record.bpm, note: record.note,
+        ...(phrase !== undefined && { phrase }) };
     });
     const phraseReviews = data.phraseReviews ?? [];
     if (!Array.isArray(phraseReviews) || !phraseReviews.every((attempt) =>
@@ -55,7 +60,7 @@ const HarpProgress = (() => {
   }
 
   const progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [] };
-  const passed = (lesson) => progress.records.some((entry) => entry.lesson === lesson.id && entry.score >= lesson.check.target);
+  const passed = (lesson) => progress.records.some((entry) => entry.phrase === undefined && entry.lesson === lesson.id && entry.score >= lesson.check.target);
   const resumeLesson = () => byId(lessons, progress.resume) || lessons.find((lesson) => !passed(lesson)) || lessons[0];
 
   let storageError = false;
@@ -111,7 +116,7 @@ const HarpProgress = (() => {
     progress.resume ??= current.id;
     progress.records.push(record);
     const next = lessons[lessons.indexOf(current) + 1];
-    if (activeCheck && record.lesson === current.id && record.score >= current.check.target && next) {
+    if (activeCheck && record.phrase === undefined && record.lesson === current.id && record.score >= current.check.target && next) {
       progress.resume = next.id;
       delete progress.position;
     }
@@ -197,7 +202,7 @@ const HarpProgress = (() => {
     return lessons.flatMap((lesson) => {
       const recentDays = new Map();
       for (const entry of records) {
-        if (entry.lesson !== lesson.id) continue;
+        if (entry.phrase !== undefined || entry.lesson !== lesson.id) continue;
         const date = new Date(entry.date);
         date.setHours(0, 0, 0, 0);
         if (!recentDays.has(date.getTime())) recentDays.set(date.getTime(), entry);
