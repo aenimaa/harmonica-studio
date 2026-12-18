@@ -50,6 +50,19 @@ button { touch-action: manipulation; }
 button:disabled { cursor: default; opacity: .46; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+main[tabindex="-1"]:focus { outline: none; }
+.simple-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.stage-fold summary, .log-fold summary, .songbook-listening summary, .import-start summary { cursor: pointer; font-weight: 650; }
+.stage-fold summary small { float: right; color: var(--muted); font-family: var(--mono); }
+.stage-fold[open] ol, .log-fold[open] summary { margin-bottom: 8px; }
+.memory-list a { display: flex; align-items: center; gap: 12px; justify-content: space-between; text-decoration: none; color: var(--ink); padding: 12px 0; border-bottom: 1px solid var(--line); }
+.memory-list a:last-child { border: 0; padding-bottom: 0; }
+.memory-list a:hover strong { text-decoration: underline; }
+.memory-list span:first-child, .log-row strong { overflow-wrap: anywhere; }
+.memory-list span:last-child { flex-shrink: 0; text-align: right; font-weight: 650; }
+.memory-list .due { color: var(--blue); }
+.memory-list .met { color: var(--green); }
+.memory-list small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; font-weight: 500; }
 .skip-link { position: absolute; z-index: 10; left: 10px; top: -100px; background: var(--panel); padding: 8px; }
 .skip-link:focus { top: 10px; }
 .masthead { position: sticky; top: 0; z-index: 5; border-bottom: 1px solid var(--line); background: var(--panel); }

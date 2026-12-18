@@ -223,6 +223,35 @@
 .focus-session .onboarding-launcher { display: flex; }
 .focus-session #reference-panel { margin-top: 10px; }
 .focus-session #reference-panel summary { padding-bottom: 6px; }
+.focus-session .song-heading { float: none; width: auto; margin-bottom: 10px; }
+.focus-session .song-heading h1 { font-size: clamp(24px, 4vw, 36px); overflow-wrap: anywhere; }
+.focus-session .song-heading .lesson-meta { display: none; }
+.focus-session .phrase-guide #study-fits .button { flex: auto; border-color: var(--line); padding-inline: 8px; }
+.focus-session #study-controls:has(button:only-child) { display: none; }
+.focus-session #study-controls { margin-top: 9px; }
+.focus-session .phrase-guide .form-actions:has(#fade-cues) button { gap: 4px; font-size: 13px; }
+.less-help #lane .note-tile[data-label] { background: var(--panel); border-color: var(--line); color: var(--muted); }
+.less-help #lane .note-tile[data-label] > :is(b, small) { visibility: hidden; }
+.less-help #lane .note-tile[data-label]::before { content: "?"; position: absolute; top: 20%; font-weight: 700; }
+.less-help :is(#next-note,#cue,#harp) { visibility: hidden; }
+.focus-session.less-help #practice-bench { position: relative; padding-block: 12px; }
+.less-help #practice-bench::after { content: "Play from each starting note"; position: absolute; inset: 35% 0 auto; text-align:center; font-weight: 650; }
+.less-help :is(#harp,.bench-footer) { display:none; }
+.focus-session.less-help .bench-header { min-height: 28px; }
+.less-help .bench-header > div { visibility: hidden; }
+.focus-session .phrase-control { font-size: 0; gap: 0; }
+.focus-session .phrase-control select { margin-right: auto; }
+.focus-session .phrase-position { padding-left: 8px; }
+#song-attempt { max-width: 380px; margin: 12px auto; }
+#song-attempt fieldset { display: grid; text-align: left; gap: 10px; margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+#song-attempt label { cursor: pointer; }
+#song-feedback { margin-top: 8px; color: var(--muted); font-size: 13px; }
+#song-feedback button { margin-left: 12px; }
+.focus-session.no-tab:has(#song-attempt) #phrase-guide-reveal { background: transparent; color: var(--blue); border: none; }
+@media (max-width: 520px) {
+  .focus-session .phrase-guide .form-actions:has(#fade-cues) button { font-size: 12px; }
+  .focus-session .phrase-guide .form-actions:has(#fade-cues) svg { display: none; }
+}
 
 @media (min-width: 1000px) {
   .focus-controls { max-width: calc(800px + 2 * var(--pad)); margin-inline: auto; }

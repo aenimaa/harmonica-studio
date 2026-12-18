@@ -21,10 +21,18 @@ On longer tunes the tab scrolls with the current hole. Each mark below a note sh
 | **Practice** | Start with **Your first clean note**. Hold 4 blow, switch to 4 draw, then move to 5 in a short warm-up. Practice reopens paused at your saved step and tempo. A preview keeps your place, even after a self-check. Choose **Make current** to switch lessons. |
 | **Lessons** | Follow 18 sessions through foundations, core skills, expression, blues and repertoire. Save the self-check when you finish. Passing advances your place, and the review queue brings back earlier lessons. |
 | **Songs** | Play nine pieces, including *Hot Cross Buns*, *Amazing Grace*, *Rock Pulse*, *Sarı Gelin* and *Gol-e Gandom*. Tap a tab to hear it or loop part of a phrase. |
-| **Progress** | See your self-checks, practice notes and reviews. Export a JSON backup to move progress and saved studies to another device. |
+| **Progress** | See what’s due. Open **Practice history** for attempts or **Backup & transfer** to move progress and saved studies to another device. |
 | **Tools** | Follow the newcomer checklist, search the library or import a melody. The **F♯** button in the header opens the note map. |
 
 **4↑** means blow into hole 4. **4↓** means draw through hole 4. A prime marks a semitone bend. Open **Practice tools** for count-in, looping and tempo steps. The synth models pitch and timing. Lesson references for a C harmonica use the same hole positions at a different pitch. [HOHNER tuning chart](https://hohner.de/fileadmin/documents/instruments/harmonicas/HOHNER-Tuningcharts-Marineband-1896.pdf#page=2)
+
+## Play from memory
+
+Open a tune in [Songs](https://aenimaa.github.io/harmonica-studio/#songs). Keep **All phrases** for the full tune or pick one phrase. Choose **Fewer cues** for just the starting holes and rhythm. **Recall** hides the instrument and tab.
+
+Rate your first try and mark a tricky phrase to retry. The app keeps the first rating of each day separately for the song and each phrase. Your lesson stays in place. **Reveal without scoring** skips the rating.
+
+[Progress](https://aenimaa.github.io/harmonica-studio/#progress) opens a due review at your saved tempo with the tab hidden. A first clean try or a cue brings it back tomorrow. Further clean days extend the gap to 3, 7 and 14 days. **Learned** means two or more clean days in a row. These are your own ratings.
 
 ## Install and practice offline
 
@@ -58,7 +66,7 @@ Go to **Tools → Import audio or MIDI** and follow the same editor workflow for
 Open a saved audio or MIDI study. It starts at the first playable group of up to 12 notes. Pick another **Phrase** or choose **All phrases** for the whole song.
 
 1. **Compare pitches.** Exact uses the source pitches. Best fit appears when a different shift helps. It prioritizes playable notes, then fewer bends and shorter moves. A missing note takes its time as a rest.
-2. **Hear it → Follow → Recall.** Listen once, play along with silent highlights, then hide the tab. Tap **Reveal the tab** to check yourself.
+2. **Hear it → Follow → Recall.** Listen once, play along with silent highlights, then hide the tab. Save a rating or reveal without scoring.
 3. **Repeat.** Turn on Loop and press Play for continuous practice. Reload the same page to return to the selected phrase and pitch. The saved study and your lesson progress stay unchanged.
 
 **Need the F♯ map mid-edit?** Open the map and go back. Your title, pitches, times and fit settings survive navigation and reload in the same tab. Choose **Relink recording** to compare with the original audio without reanalyzing it. **Discard draft** brings back the last saved notes.

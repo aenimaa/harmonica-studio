@@ -27,24 +27,27 @@
   background: var(--panel);
 }
 
-.songbook-views,
-.songbook-card-actions {
+.songbook-views {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
 }
 
-.songbook-card-actions {
-  margin-top: auto;
+.song-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,395px),1fr)); gap: 7px; }
+.song-grid .song-card {
+  min-height: 0; margin: 0; padding: 0; flex-direction: row; align-items: center;
 }
-
-.song-card .songbook-card-actions .button {
-  margin-top: 0;
+.song-card:has(.open-song:hover) { border-color: var(--selection-line); background: var(--blue-wash); }
+.open-song {
+  display: flex; flex: 1; min-width: 0; align-items: center; flex-wrap: wrap;
+  justify-content: space-between; gap: 6px; padding: 13px 15px; color: var(--ink); text-decoration: none;
 }
-
-.song-card :is(h2, p) {
-  overflow-wrap: anywhere;
-}
+.open-song > div { flex: 1 1 130px; min-width: 0; }
+.song-card .open-song h2 { font: 680 16px/1.3 var(--sans); letter-spacing: -.025em; overflow-wrap: anywhere; }
+.song-card .open-song small { font: 500 12px var(--sans); text-transform: none; letter-spacing: 0; }
+.song-card .open-song .intro-tab { margin: 0; gap: 3px; }
+.song-card [data-study] { margin-right: 10px; }
+.songbook-listening { margin-top: 12px; }
 
 .songbook-status:empty {
   margin: 0;

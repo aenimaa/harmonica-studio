@@ -1,7 +1,6 @@
 "use strict";
 
-// The lesson deck reuses the practice controls and their listeners.
-// Songbook studies keep their own wrapping timeline and pitch controls.
+// Lessons and songs reuse the same controls and their listeners.
 const HarpFocusPlayer = (() => {
   const icons = {
     hear: "M3 15v-3a9 9 0 0 1 18 0v3 M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2z M21 14a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z",
@@ -16,22 +15,28 @@ const HarpFocusPlayer = (() => {
     return node;
   }
 
-  function mount(main) {
+  function mount(main, song = false) {
     main.classList.add("focus-session");
     const id = name => document.getElementById(name);
     const heading = main.querySelector(".lesson-heading");
     const context = heading.querySelector(".lesson-context");
-    if (context) {
+    if (context && !song) {
       context.querySelector("span").textContent = "Preview";
       context.querySelector("a").textContent = "Back to practice";
       heading.before(context);
     }
-    const mobile = main.querySelector(".mobile-sessions");
-    const selector = id("mobile-session");
-    selector.setAttribute("aria-label", "Switch session");
-    mobile.replaceChildren(selector);
-    const title = group("focus-title", id("lesson-title"), mobile);
-    heading.prepend(title);
+    if (song) {
+      heading.classList.add("song-heading");
+      heading.before(context);
+      heading.prepend(id("lesson-title"));
+      id("tip").hidden = true;
+    } else {
+      const mobile = main.querySelector(".mobile-sessions");
+      const selector = id("mobile-session");
+      selector.setAttribute("aria-label", "Switch session");
+      mobile.replaceChildren(selector);
+      heading.prepend(group("focus-title", id("lesson-title"), mobile));
+    }
     id("lesson-goal").classList.add("sr-only");
     id("prompt").append(id("foundation-toggle"));
 
@@ -93,7 +98,8 @@ const HarpFocusPlayer = (() => {
         if (midi === null) tile.querySelector("b").textContent = "Rest";
         const counts = group("beat-marks");
         counts.setAttribute("aria-hidden", "true");
-        for (let i = 0; i < beats; i++) {
+        // A MIDI rest can span minutes. Bound the number of visible ticks.
+        for (let i = 0; i < Math.min(8, beats); i++) {
           const tick = document.createElement("span");
           if (drilling) {
             tick.dataset.drillBeat = start + i;
@@ -119,7 +125,7 @@ const HarpFocusPlayer = (() => {
         if (phraseProgress.textContent !== label) phraseProgress.textContent = label;
       }
       const tickIndex = Math.max(0, Math.floor(elapsed + starts[first] - starts[index]));
-      const active = playingNote && !state.finished ? tile.querySelector(".beat-marks").children[tickIndex] : null;
+      const active = playingNote && !state.finished ? tile.querySelector(".beat-marks").children[Math.min(tickIndex, 7)] : null;
       const old = lane.querySelector(".beat-marks [aria-current]");
       if (old !== active) {
         old?.removeAttribute("aria-current");

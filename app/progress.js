@@ -11,6 +11,29 @@ const HarpProgress = (() => {
   const recallLessonId = "first-tune";
   const recallResults = { clean: "Clean on first try", cues: "Needed a cue on first try", revealed: "Revealed without scoring" };
 
+  // Keep the first rating for each scope and local day, including across tabs and imports.
+  function mergeSongReviews(...lists) {
+    const seen = new Set();
+    return lists.flat().sort((a, b) => Date.parse(a.date) - Date.parse(b.date)).filter(attempt => {
+      const key = [attempt.song, attempt.phrase, attempt.day].join("/");
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  function songStatus(song, phrase = -1, now = new Date()) {
+    const history = progress.songReviews.filter(r => r.song === song && r.phrase === phrase);
+    const latest = history.at(-1);
+    if (!latest) return { label: "New", due: false, streak: 0 };
+    let streak = 0;
+    for (let i = history.length - 1; i >= 0 && history[i].result === "clean"; i--) streak++;
+    const next = new Date(latest.day + "T00:00:00");
+    next.setDate(next.getDate() + [1, 1, 3, 7, 14][Math.min(4, streak)]);
+    const due = now >= next;
+    return { latest, next, due, streak, label: due ? "Due" : streak >= 2 ? "Learned" : "Improving" };
+  }
+
   function mergePhraseReviews(...lists) {
     const firstByDay = new Map();
     for (const attempt of lists.flat().sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
@@ -46,6 +69,20 @@ const HarpProgress = (() => {
       && typeof attempt.result === "string" && Object.hasOwn(recallResults, attempt.result))) throw new Error("Unrecognized opening review");
     if (data.version === 2 && !Array.isArray(data.pieces)) throw new Error("Unrecognized study backup");
     const pieces = (data.pieces || []).map(HarpAudioWorkshop.validateClip);
+    const ids = new Set([...HarpCourse.songs, ...pieces].map(item => item.id));
+    const reviews = data.songReviews ?? [];
+    if (!Array.isArray(reviews)) throw Error("Invalid song reviews");
+    const songReviews = reviews.map(({song, phrase, day, date, bpm, result, trouble}) => {
+      // Older attempts can reference a phrase removed by a later edit.
+      const index = value => Number.isInteger(value) && value >= -1 && value < 1000;
+      if (!ids.has(song) || !index(phrase) || !index(trouble)
+        || typeof day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(day)
+        || new Date(day).toISOString().slice(0, 10) !== day
+        || typeof date !== "string" || !Number.isFinite(Date.parse(date))
+        || !Number.isInteger(bpm) || bpm < 20 || bpm > 240
+        || typeof result !== "string" || !Object.hasOwn(recallResults, result)) throw Error("Invalid song review");
+      return {song, phrase, day, date, bpm, result, trouble};
+    });
     const archive = data.archived ?? [];
     if (!Array.isArray(archive) || !archive.every((id) => typeof id === "string" && byId(pieces, id))) {
       throw new Error("Unrecognized study archive");
@@ -56,10 +93,11 @@ const HarpProgress = (() => {
       throw new Error("Unrecognized lesson position");
     }
     return { version: 2, ...(position && { position: { step: position.step, bpm: position.bpm } }), duration: data.duration, resume: data.resume, records, pieces, archived: [...new Set(archive)],
+      songReviews: mergeSongReviews(songReviews),
       phraseReviews: mergePhraseReviews(phraseReviews.map(({ day, date, bpm, result }) => ({ day, date, bpm, result }))) };
   }
 
-  const progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [] };
+  const progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [], songReviews: [] };
   const passed = (lesson) => progress.records.some((entry) => entry.phrase === undefined && entry.lesson === lesson.id && entry.score >= lesson.check.target);
   const resumeLesson = () => byId(lessons, progress.resume) || lessons.find((lesson) => !passed(lesson)) || lessons[0];
 
@@ -149,7 +187,7 @@ const HarpProgress = (() => {
       for (const id of backup.archived) {
         if (!known.has(id)) pendingArchivedImports.add(id);
       }
-      const newDevice = !saved && !progress.records.length && !progress.phraseReviews.length && !existingPieces.length
+      const newDevice = !saved && !progress.records.length && !progress.phraseReviews.length && !progress.songReviews.length && !existingPieces.length
         && progress.resume === null && progress.duration === 10;
       progress.records = mergeRecords(progress.records, backup.records);
       progress.pieces = mergePieces(backup.pieces, existingPieces);
@@ -160,6 +198,7 @@ const HarpProgress = (() => {
     } else progress.pieces = existingPieces;
 
     progress.records = mergeRecords(saved?.records ?? [], progress.records);
+    progress.songReviews = mergeSongReviews(saved?.songReviews ?? [], progress.songReviews, backup?.songReviews ?? [], change.songReview ? [change.songReview] : []);
     progress.phraseReviews = mergePhraseReviews(saved?.phraseReviews ?? [], progress.phraseReviews, backup?.phraseReviews ?? [], opening ? [opening] : []);
     progress.pieces = mergePieces(progress.pieces, [...pendingStudies.values()]);
     if (duration !== undefined) progress.duration = duration;
@@ -220,5 +259,5 @@ const HarpProgress = (() => {
   }
 
   return { progress, lengths, recallLessonId, recallResults, parseProgress, saveProgress, passed, resumeLesson,
-    dueReviews, refresh, get storageError() { return storageError; } };
+    dueReviews, songStatus, refresh, get storageError() { return storageError; } };
 })();

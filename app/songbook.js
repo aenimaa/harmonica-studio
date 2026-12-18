@@ -17,14 +17,14 @@
       const label = style === "rest" ? "Rest" : `${note.hole} ${style}${note.bend ? " bend" : ""}`;
       return `<li class="${style}" aria-label="${escape(label)}">${escape(tab(note))}</li>`;
     }).join("");
+    const review = HarpProgress.songStatus(song.id);
     return `<article class="song-card content-panel">
-      <small>${escape(localStudy(song) ? song.origin : song.category)} · ${song.range.includes("–") ? "Holes" : "Hole"} ${escape(song.range)} · ${bends ? "Uses bends" : "No bends"}</small>
-      <h2>${title}</h2><p>${escape(song.description)}</p>
+      <a class="open-song" href="#song/${id}" aria-label="Open ${title}">
+      <div><h2>${title}</h2>
+      <small>${localStudy(song) ? "My study · " : ""}${song.range.includes("–") ? "Holes" : "Hole"} ${escape(song.range)}${bends ? " · Bends" : ""}${review.latest ? " · " + review.label : ""}</small></div>
       ${opening ? `<ul class="intro-tab" aria-label="Opening tab">${opening}</ul>` : ""}
-      <div class="songbook-card-actions">
-        <a class="button" href="#song/${id}" aria-label="Open ${title}">Open tune ↗</a>
-        ${localStudy(song) ? `<button class="button" type="button" data-study="${id}" aria-label="${action} ${title}">${action}</button>` : ""}
-      </div>
+      </a>
+      ${localStudy(song) ? `<button class="text-button" type="button" data-study="${id}" aria-label="${action} ${title}">${action}</button>` : ""}
     </article>`;
   }
 
@@ -43,9 +43,8 @@
     const links = listeningLinks(listening);
 
     container.innerHTML = `
-      <header class="page-intro"><h1>Songbook</h1>
-        <p>Listen to a phrase, loop it, then play the whole tune on your F♯ harp.</p>
-        <div class="page-actions"><a class="button" href="#import">Import audio or MIDI</a></div>
+      <header class="page-intro simple-head"><h1>Songbook</h1>
+        <a class="button" href="#import" aria-label="Import audio or MIDI">+ Import</a>
       </header>
       <div class="songbook-controls">
         <label class="songbook-search">Search songs
@@ -56,16 +55,16 @@
             <option value="all">Any</option><option value="straight">No bends</option><option value="bends">Uses bends</option>
           </select>
         </label>
-        <div class="songbook-views" role="group" aria-label="Songbook view">
+        <div class="songbook-views" role="group" aria-label="Songbook view" ${songs.some(localStudy) ? "" : "hidden"}>
           <button type="button" class="button toggle" data-view="active" aria-pressed="true" aria-controls="songbook-grid">Active</button>
           <button type="button" class="button toggle" data-view="archived" aria-pressed="false" aria-controls="songbook-grid">Archived</button>
         </div>
       </div>
       <p class="message songbook-status" role="status"></p>
       <div class="song-grid" id="songbook-grid"></div>
-      ${links ? `<section class="content-panel songbook-listening">
-        <h2>More music to explore</h2><ul class="listening">${links}</ul>
-      </section>` : ""}`;
+      ${links ? `<details class="content-panel songbook-listening">
+        <summary>More music online</summary><ul class="listening">${links}</ul>
+      </details>` : ""}`;
 
     const search = container.querySelector("input[type=search]");
     const bends = container.querySelector("#songbook-bends");
@@ -142,7 +141,7 @@
       status.textContent = showingArchive ? `Restored ${song.title}.` : `Archived ${song.title}. Restore it from Archived.`;
 
       const next = grid.children[Math.min(index, visible.length - 1)];
-      const target = next?.querySelector("button[data-study]") || next?.querySelector("a.button")
+      const target = next?.querySelector("button[data-study]") || next?.querySelector("a.open-song")
         || (showingArchive ? activeButton : archiveButton);
       target.focus();
     });

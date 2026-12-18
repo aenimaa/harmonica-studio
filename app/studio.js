@@ -68,14 +68,14 @@ function setRoute(focus = false) {
   closeOnboarding?.();
   closeOnboarding = null;
   engine.stop();
-  main.classList.remove("focus-session", "no-tab");
+  main.classList.remove("focus-session", "no-tab", "less-help");
 
-  const activeTab = ({ song: "songs", songs: "songs", curriculum: "curriculum", import: "import", map: "map",
+  const activeTab = ({ song: "songs", memory: "songs", songs: "songs", curriculum: "curriculum", import: "import", map: "map",
     progress: "progress", recall: "progress", "recall-opening": "progress", onboarding: "onboarding",
     offline: HarpOffline.available ? "offline" : "practice" })[route] ?? "practice";
   HarpShell.setSection(activeTab);
   const lesson = byId(lessons, id) || resumeLesson();
-  const song = route === "song" && byId(library(), id);
+  const song = activeTab === "songs" && byId(library(), id);
   $("layout").classList.toggle("full", activeTab !== "practice");
   if (activeTab === "practice") renderSidebar(lesson.id);
 
@@ -83,6 +83,7 @@ function setRoute(focus = false) {
   else if (song) {
     HarpOnboarding.record("song");
     renderPractice(song, true);
+    if (route === "memory") HarpSongRecall.start(Number(location.hash.split("/")[2]));
   }
   else if (activeTab === "songs") renderSongs();
   else if (route === "import") renderImport(byId(progress.pieces, id));
@@ -110,19 +111,17 @@ function heading(title, subtitle, actions = "") {
 
 function renderCurriculum() {
   const saved = resumeLesson();
-  main.innerHTML = heading("Lessons", "Follow five stages from your first note to a repertoire of your own.",
-    `<div class="page-actions"><a class="button primary" href="#practice">Resume practice</a>
-      <a class="button" href="library.html">Search lessons and songs</a></div>`) +
+  main.innerHTML = '<header class="page-intro simple-head"><h1>Lessons</h1><a class="button" href="library.html">Search library</a></header>' +
     `<div class="stage-list">${stages.map((stage) => {
       const entries = lessons.filter((lesson) => lesson.stage === stage.id);
-      return `<section class="content-panel stage"><div class="stage-number" aria-label="Stage ${stage.id}">${stage.id}</div>
-        <div><div class="stage-heading"><h2>${stage.title}</h2><small>${entries.filter(passed).length} / ${entries.length} met</small></div>
-          <p>${stage.outcome}</p><ol class="course-lessons">${entries.map((lesson) => `
+      return `<details class="content-panel stage-fold" ${stage.id === saved.stage ? "open" : ""}>
+        <summary><span>${stage.id} · ${stage.title}</span><small>${entries.filter(passed).length} / ${entries.length}</small></summary>
+          <ol class="course-lessons">${entries.map((lesson) => `
             <li><a href="#lesson/${lesson.id}" ${lesson === saved ? 'class="course-current"' : ""}>
               <span class="course-index">${String(lessons.indexOf(lesson) + 1).padStart(2, "0")}</span>
               <span><b>${lesson.title}</b><small>Hole${lesson.range === "4" ? "" : "s"} ${lesson.range} · ${lesson.skill}</small></span>
               ${lesson === saved ? "<em>Resume</em>" : passed(lesson) ? '<em class="course-met">Met</em>' : '<span aria-hidden="true">→</span>'}
-            </a></li>`).join("")}</ol></div></section>`;
+            </a></li>`).join("")}</ol></details>`;
     }).join("")}</div>`;
 }
 
@@ -249,7 +248,6 @@ function renderPractice(entry, isSong, openingReview = false) {
     const controls = document.createElement("div");
     controls.id = "study-controls";
     controls.innerHTML = '<div id="study-fits" role="group" aria-label="Practice pitch"></div>';
-    controls.prepend($("phrase-control"));
     $("phrase-guide").prepend(controls);
     controls.addEventListener("click", event => {
       const option = event.target.closest("[data-shift]");
@@ -285,7 +283,8 @@ function renderPractice(entry, isSong, openingReview = false) {
        <label><select aria-label="Session length" id="session-duration">${lengths.map((length) => `<option value="${length}" ${length === progress.duration ? "selected" : ""}>${length} min</option>`).join("")}</select></label>`;
   $("steps").hidden = isSong;
   $("prompt").hidden = isSong;
-  if (!isSong) view.focus = HarpFocusPlayer.mount(main);
+  if (!openingReview) view.focus = HarpFocusPlayer.mount(main, isSong);
+  if (isSong && !openingReview) HarpSongRecall.mount();
   $("harp").innerHTML = harpMarkup(showPitches);
   const labelPitchToggle = () => {
     $("pitch-toggle").textContent = showPitches ? "Hide note map" : "Show note map";
@@ -302,7 +301,7 @@ function renderPractice(entry, isSong, openingReview = false) {
     view.preview = event;
     renderPlayback(engine.state);
   });
-  const bpm = position?.bpm ?? entry.bpm;
+  const bpm = position?.bpm ?? (isSong && !openingReview ? HarpProgress.songStatus(entry.id).latest?.bpm : null) ?? entry.bpm;
   $("tempo").innerHTML = [...new Set([40, 50, entry.bpm, bpm, 80, 96, 112])].sort((a, b) => a - b)
     .map((bpm) => `<option value="${bpm}">${bpm} BPM</option>`).join("");
   $("tempo").value = String(bpm);
@@ -439,11 +438,12 @@ function renderPhraseGuide(mode = "") {
   $("reference-panel").hidden = withoutTab || !view.hasReferences;
   $("phrase-guide-actions").hidden = withoutTab;
   $("phrase-guide-reveal").hidden = !recalled;
+  if (view.isSong && !view.openingReview) HarpSongRecall.show(recalled);
   $("ear-guide").hidden = !matching;
   $("phrase-guide-title").textContent = matching ? "Match by ear" : recalled ? "Your turn" : "Practice modes";
   $("phrase-guide-title").classList.toggle("sr-only", !withoutTab);
   $("phrase-guide-tip").classList.toggle("sr-only", !withoutTab && !view.study);
-  $("phrase-guide-tip").hidden = matching;
+  $("phrase-guide-tip").hidden = matching || (view.isSong && recalled);
   const prompts = {
     hear: "Listen and watch the highlighted holes.",
     try: "Follow the highlights on your harp. The sound is off for this pass.",
@@ -464,6 +464,8 @@ function renderPhraseGuide(mode = "") {
 function choosePhraseGuide(button) {
   const reveal = button.id === "phrase-guide-reveal" || button.id === "ear-back";
   const mode = reveal ? "" : button.dataset.guide;
+  if (view.isSong && mode === "memory" && view.range) applyRange(null);
+  if (view.isSong && (reveal || mode === "memory")) HarpSongRecall.fade(false);
   cancelListening?.();
   if (mode === "ear" && view.range) applyRange(null);
   view.rangeDraft = null;
@@ -479,7 +481,7 @@ function choosePhraseGuide(button) {
     engine.setLoop(false);
     void togglePlay();
   } else if (mode === "memory") {
-    $("phrase-guide-reveal").focus();
+    ($("song-attempt")?.querySelector("input") || $("phrase-guide-reveal")).focus();
   } else if (reveal) {
     renderPlayback(engine.state);
     $("phrase-guide-actions").querySelector('[data-guide="try"]').focus();
@@ -534,7 +536,7 @@ function openStep(index) {
   if (view.openingReview) $("lesson-action").innerHTML = '<a class="button" href="#progress">View practice log</a>';
   else if (isSong) {
     $("lesson-action").innerHTML = (entry.category === "Imported" ? `<a class="button" href="#import/${entry.id}">Edit notes</a>` : "")
-      + '<button class="button" type="button" id="download-midi">Download MIDI</button><a class="button" href="#songs">Back to songbook</a>';
+      + '<button class="button" type="button" id="download-midi">Download MIDI</button>';
     $("download-midi").addEventListener("click", () => {
       try { HarpMidi.download(entry, engine.state.bpm); }
       catch { $("playback-message").textContent = "Couldn’t download the MIDI file."; }
@@ -594,6 +596,7 @@ function studyPattern(index, requestedShift) {
 }
 
 function loadPhrase(index, drill = false, shift) {
+  if (view?.isSong && !view.openingReview) HarpSongRecall.fade(false);
   stopPhrasePlayback();
   cancelTempoSteps();
   if (view.range) engine.setLoop(view.fullLoop);
@@ -607,6 +610,7 @@ function loadPhrase(index, drill = false, shift) {
   view.events = phrases.flatMap((phrase, phraseIndex) => phrase.events.map((note, i) => ({
     ...note, phraseEnd: i === phrase.events.length - 1 && phraseIndex < phrases.length - 1
   })));
+  if (view.isSong && !view.openingReview) HarpSongRecall.scope(index);
   $("lane").innerHTML = view.events.map((note, i) => {
     const isRest = note.midi === null;
     const label = isRest ? "Rest" : `Hole ${note.hole} ${noteAction(note)}, ${noteName(note.midi)}`;
@@ -1024,32 +1028,35 @@ function renderOpeningRecall() {
 function renderProgress() {
   const rows = sortedPractice();
   const reviews = dueReviews(rows);
+  const memory = HarpSongRecall.overview();
+  const songTitles = new Map([...songs, ...progress.pieces].map(song => [song.id, song.title]));
   const met = lessons.filter(passed).length;
-  main.innerHTML = heading("Progress", "Your saved self-checks, tempo and notes.",
-    '<div class="page-actions"><a class="button primary" href="#practice">Resume practice</a></div>') +
+  main.innerHTML = '<header class="page-intro simple-head"><h1>Progress</h1><a class="button" href="#practice">Resume</a></header>' +
     `<dl class="progress-overview"><div><dt>Lesson targets met</dt><dd>${met}<span> / ${lessons.length}</span></dd></div>
-      <div><dt>Reviews due</dt><dd>${reviews.length}</dd></div></dl>` +
-    `<section class="content-panel"><h2>Review queue</h2>
-      ${reviews.length ? `<div class="stage-links">${reviews.map(({ lesson }) => `<a href="#recall/${lesson.id}">Recall ${lesson.title} ↗</a>`).join("")}</div>` : "<p>Completed attempts come back for a short recall check as they become due.</p>"}
-    </section><section class="content-panel"><h2>Practice log</h2>
+      <div><dt>Reviews due</dt><dd>${reviews.length + memory.count}</dd></div></dl>` + memory.html +
+    `${reviews.length ? `<section class="content-panel"><h2>Lessons due</h2><div class="stage-links">${reviews.map(({ lesson }) => `<a href="#recall/${lesson.id}">${lesson.title} →</a>`).join("")}</div></section>` : ""}
+    <details class="content-panel log-fold" id="practice-history"><summary>Practice history</summary>
+      ${[...progress.songReviews].reverse().map(attempt => `<article class="log-row">
+        <strong>${esc(songTitles.get(attempt.song))} · ${attempt.phrase < 0 ? "Whole song" : "Phrase " + (attempt.phrase + 1)}</strong>
+        <time>${attempt.day}</time><span>${recallResults[attempt.result]} · ${attempt.bpm} BPM</span></article>`).join("")}
       ${rows.length ? rows.map((entry) => {
         const lesson = byId(lessons, entry.lesson);
         return `<article class="log-row"><strong>${lesson.title}</strong><time datetime="${esc(entry.date)}">${new Date(entry.date).toLocaleDateString()}</time>
           <span class="${entry.score >= lesson.check.target ? "met" : ""}">${entry.phrase === undefined ? entry.score + "/" + lesson.check.total : "Phrase · " + esc(lesson.steps[2].phrases[entry.phrase].title) + " · " + entry.score + "/1"} · ${entry.bpm} BPM</span>
           ${entry.note ? `<p>${esc(entry.note)}</p>` : ""}</article>`;
-      }).join("") : "<p>Save a self-check at the end of a lesson to add your first entry.</p>"}
-    </section>
-    ${progress.phraseReviews.length ? `<section class="content-panel"><h2>Opening recall · Hot Cross Buns</h2>
+      }).join("") : progress.songReviews.length ? "" : "<p>Save a self-check or song recall to start your history.</p>"}
+    ${progress.phraseReviews.length ? `<h3>Hot Cross Buns · Opening</h3>
       ${[...progress.phraseReviews].reverse().map(({ day, bpm, result }) => `<article class="log-row">
         <strong>${recallResults[result]}</strong><time datetime="${esc(day)}">${new Date(`${day}T12:00:00`).toLocaleDateString()}</time>
-        <span>${bpm} BPM</span></article>`).join("")}</section>` : ""}
-    <section class="content-panel">
-      <h2>Local backup</h2><p>Export self-checks and audio studies to a file you can import on another device. Import adds saved work to this device.</p>
+        <span>${bpm} BPM</span></article>`).join("")}` : ""}
+    </details>
+    <details class="content-panel log-fold" id="backup-tools" ${HarpProgress.storageError ? "open" : ""}>
+      <summary>Backup &amp; transfer</summary>
       <div class="form-actions"><button class="button" id="export" type="button">Export progress</button>
         <button class="button" id="import" type="button">Import progress</button>
         <input id="import-file" type="file" accept=".json,application/json" hidden></div>
       <p id="storage-message" role="status">${HarpProgress.storageError ? "Browser storage is unavailable. Export before closing this tab." : ""}</p>
-    </section>`;
+    </details>`;
   $("export").addEventListener("click", () => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
@@ -1072,6 +1079,7 @@ function renderProgress() {
       if ($("import-file") !== input) return;
       const stored = saveProgress({ backup: data });
       renderProgress();
+      $("backup-tools").open = true;
       $("storage-message").textContent = stored ? "Progress imported." : "Imported for this tab. Export before closing.";
     } catch {
       if ($("import-file") === input) $("storage-message").textContent = "Choose a valid Harmonica Studio progress export.";

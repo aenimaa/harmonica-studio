@@ -188,11 +188,12 @@ const HarpAudioWorkshop = (() => {
     let playbackFrame = 0;
     let currentSourceRow = null;
     container.innerHTML = `
-      <header class="page-intro"><h1>Audio &amp; MIDI to tab</h1>
-        <p>Load a melody and see where it fits on your F♯ harp.</p></header>
+      <header class="page-intro"><h1>Audio &amp; MIDI to tab</h1></header>
       <section class="content-panel import-start" aria-labelledby="audio-source-title">
-        <h2 id="audio-source-title">Choose a melody file</h2>
-        <p>Choose a solo MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part from a file up to 2 MiB. Up to 4 minutes and 1,000 notes per study.</p>
+        <h2 id="audio-source-title" class="sr-only">Choose a melody file</h2>
+        <details><summary>File limits &amp; tips</summary>
+          <p>Choose a clear solo MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part from a file up to 2 MiB. Up to 4 minutes and 1,000 notes per study.</p>
+        </details>
         <div class="form-actions">
           <button type="button" class="button primary" id="choose-audio">Choose audio</button>
           <button type="button" class="button" id="choose-midi">Choose MIDI</button>
