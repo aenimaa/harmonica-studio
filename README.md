@@ -10,6 +10,8 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 
 ## From a first note to a whole tune
 
+Follow **Hold 4 → Switch → Move → Tune → Recall** in the first four self-checks. Missed the target? The highlighted button opens a short retry at your tempo. Pass both full runs of *Hot Cross Buns* in your current lesson and Practice offers the whole song from memory the next day. Preview and single-phrase scores leave your path unchanged.
+
 Open **Need a cue?** for a visual guide. In the early lessons, pick a problem to retry just that note or breath change. Self-checks estimate playing time at your tempo, allowing four setup beats per run. A short phrase goes in the log. Complete the full check to advance.
 
 All **18 lessons** use the same compact player. Tap **Hear it** to listen once. Choose **Follow** to play along with silent highlights, then **Recall** to hide the tab. Reveal it when you’re ready to check.

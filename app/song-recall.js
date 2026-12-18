@@ -124,11 +124,15 @@ const HarpSongRecall = (() => {
       const song = active.get(attempt.song);
       if (song && playable(song, attempt.phrase)) rows.set(song.id + "/" + attempt.phrase, {song, phrase:attempt.phrase});
     }
-    const items = [...rows.values()].map(({song, phrase}) => ({song, phrase, ...HarpProgress.songStatus(song.id, phrase)}))
-      .sort((a,b) => a.next - b.next);
+    const first = HarpProgress.firstTuneReview();
+    if (first?.pending) rows.delete("hot-cross-buns/-1");
+    const items = [...rows.values()].map(({song, phrase}) => ({song, phrase, ...HarpProgress.songStatus(song.id, phrase)}));
+    if (first?.pending) items.push({song:active.get("hot-cross-buns"), phrase:-1, ...first,
+      label:first.due ? "Due" : "First recall", latest:{bpm:first.bpm}});
+    items.sort((a,b) => a.next - b.next);
     const count = items.filter(item => item.due).length;
-    const links = items.map(({song, phrase, label, streak, latest, next, due}) =>
-      `<a href="${link(song, phrase)}"><span><strong>${esc(song.title)}</strong><small>${part(phrase)} · ${latest.bpm} BPM${latest.trouble >= 0 && playable(song,latest.trouble) ? " · Retry " + part(latest.trouble).toLowerCase() : ""}</small></span>
+    const links = items.map(({song, phrase, label, streak, latest, next, due, pending}) =>
+      `<a href="${link(song, phrase)}${pending ? "/" + latest.bpm : ""}"><span><strong>${esc(song.title)}</strong><small>${part(phrase)} · ${latest.bpm} BPM${latest.trouble >= 0 && playable(song,latest.trouble) ? " · Retry " + part(latest.trouble).toLowerCase() : ""}</small></span>
         <span class="${due ? 'due' : streak >= 2 ? 'met' : ''}">${label}<small>${due ? 'Recall →' : when(next)}</small></span></a>`);
     const html = links.length ? `<section class="content-panel memory-list"><h2>Song memory</h2>
       ${links.slice(0,3).join("")}

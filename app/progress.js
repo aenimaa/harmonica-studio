@@ -59,7 +59,9 @@ const HarpProgress = (() => {
         throw new Error("Unrecognized phrase check");
       }
       return { lesson: record.lesson, date: record.date, score: record.score, bpm: record.bpm, note: record.note,
-        ...(phrase !== undefined && { phrase }) };
+        ...(phrase !== undefined && { phrase }),
+        ...(record.wholeRecall === true && lesson.id === recallLessonId && phrase === undefined
+          && record.score >= lesson.check.target && { wholeRecall: true }) };
     });
     const phraseReviews = data.phraseReviews ?? [];
     if (!Array.isArray(phraseReviews) || !phraseReviews.every((attempt) =>
@@ -164,6 +166,9 @@ const HarpProgress = (() => {
     progress.records.push(record);
     const next = lessons[lessons.indexOf(current) + 1];
     if (activeCheck && record.phrase === undefined && record.lesson === current.id && record.score >= current.check.target && next) {
+      // Only a full pass in the current lesson unlocks the guided handoff.
+      // A preview or a stale tab can still save a score without changing the path.
+      if (current.id === recallLessonId) record.wholeRecall = true;
       progress.resume = next.id;
       delete progress.position;
     }
@@ -253,8 +258,24 @@ const HarpProgress = (() => {
     return !storageError;
   }
 
+  function firstTuneReview(now = new Date()) {
+    const pass = progress.records.reduce((last, entry) =>
+      entry.wholeRecall && (!last || Date.parse(entry.date) > Date.parse(last.date)) ? entry : last, null);
+    if (!pass) return null;
+    const memory = songStatus("hot-cross-buns", -1, now);
+    if (memory.latest && Date.parse(memory.latest.date) >= Date.parse(pass.date)) {
+      return { due: memory.due, bpm: memory.latest.bpm, next: memory.next };
+    }
+    const next = new Date(pass.date);
+    next.setHours(0, 0, 0, 0);
+    next.setDate(next.getDate() + 1);
+    return { due: now >= next, bpm: pass.bpm, next, pending: true };
+  }
+
   function dueReviews(records, now = Date.now()) {
+    const whole = records.some(entry => entry.wholeRecall);
     return lessons.flatMap((lesson) => {
+      if (whole && lesson.id === recallLessonId) return [];
       const recentDays = new Map();
       for (const entry of records) {
         if (entry.phrase !== undefined || entry.lesson !== lesson.id) continue;
@@ -275,5 +296,5 @@ const HarpProgress = (() => {
   }
 
   return { progress, lengths, recallLessonId, recallResults, parseProgress, saveProgress, passed, resumeLesson,
-    dueReviews, songStatus, refresh, get storageError() { return storageError; } };
+    dueReviews, firstTuneReview, songStatus, refresh, get storageError() { return storageError; } };
 })();

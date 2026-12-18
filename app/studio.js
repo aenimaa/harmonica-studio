@@ -100,7 +100,16 @@ function setRoute(focus = false) {
   else if (route === "review" || route === "recall") renderReview(lesson, route === "recall", review);
   else {
     renderPractice(lesson, false);
-    if (!route || route === "practice") renderOpeningReviewCard();
+    if (route === "retry" && view.activeLesson && id === lesson.id) {
+      const last = sortedPractice().find(row => row.lesson === id && row.phrase === undefined);
+      const retry = last && starterRetry(lesson, last.score);
+      if (retry) {
+        focusStep(retry.step);
+        if (lesson.steps[retry.step].drill) loadPhrase(-1, true);
+        history.replaceState(null, "", "#lesson/" + lesson.id);
+      }
+    }
+    if (!route || route === "practice" || (route === "lesson" && view.activeLesson)) renderOpeningReviewCard();
   }
 
   document.title = main.querySelector("h1").textContent + " · Harmonica Studio";
@@ -903,6 +912,28 @@ function renderTempoSteps(state) {
   if (status.textContent !== message) status.textContent = message;
 }
 
+const firstSongPath = [
+  {id:"first-sound", label:"Hold 4", step:1, retry:"Hold 4 gently"},
+  {id:"same-hole", label:"Switch", step:1, retry:"Try the breath switch"},
+  {id:"one-hole-over", label:"Move", step:0, retry:"Warm up on 4 and 5"},
+  {id:"first-tune", label:"Tune", step:1, retry:"Practice the middle"}
+];
+
+function starterRetry(lesson, score) {
+  if (score >= lesson.check.target) return null;
+  if (lesson.id === recallLessonId && score === 0) return {step:0, retry:"Try the opening"};
+  return firstSongPath.find(item => item.id === lesson.id);
+}
+
+function journeySteps(current) {
+  const steps = [...firstSongPath, {id:"memory", label:"Recall"}];
+  return `<ol class="journey-steps" aria-label="Your first song">${steps.map(({id, label}, index) => {
+    const done = id === "memory" ? HarpProgress.songStatus("hot-cross-buns").streak > 0
+      : passed(byId(lessons, id));
+    return `<li ${current === id ? 'aria-current="step"' : ""}><span>${done ? "✓" : index + 1}</span>${label}</li>`;
+  }).join("")}</ol>`;
+}
+
 function renderReview(lesson, scheduled, review) {
   const activeCheck = !scheduled && review?.active !== false && lesson === resumeLesson();
   const bpm = review?.bpm ?? (scheduled ? dueReviews(sortedPractice()).find(r => r.lesson === lesson)?.bpm : null)
@@ -910,6 +941,7 @@ function renderReview(lesson, scheduled, review) {
   const index = Math.max(0, review?.phrase ?? 0);
   const plan = HarpChecks.plan(lesson, bpm, progress.duration, index);
   const partial = !plan.fits || review?.phrase >= 0;
+  const guided = activeCheck && !partial && firstSongPath.some(item => item.id === lesson.id);
   const { total, target, instruction } = partial
     ? { total: 1, target: 1, instruction: "Play this phrase once. Only the full check counts toward the lesson." }
     : lesson.check;
@@ -917,6 +949,8 @@ function renderReview(lesson, scheduled, review) {
   const seconds = partial ? plan.shortSeconds : plan.seconds;
   main.innerHTML = heading(scheduled ? "Recall the lesson" : activeCheck ? "How did it go?" : "Lesson preview", lesson.title) + `
     <form class="content-panel review-form" id="review-form">
+      ${guided ? journeySteps(lesson.id) : ""}
+      <div id="review-fields">
       <h2>${partial ? "Phrase · " + esc(plan.phrase.title) : "Try it from memory"}</h2>
       <p>${bpm} BPM · about ${seconds}s · ${HarpChecks.reviewMinutes(progress.duration)} min review</p>
       <p>${instruction}</p>
@@ -929,6 +963,7 @@ function renderReview(lesson, scheduled, review) {
       <label class="form-label" for="practice-note">Practice note <small>(optional)</small></label>
       <textarea maxlength="500" id="practice-note" placeholder="${lesson.id === "first-sound" ? "Which cue helped? Where did you pause?" : "Which transition needs another try?"}"></textarea>
       <div class="form-actions"><button class="button primary" type="submit">Save practice</button><a class="button" href="#lesson/${lesson.id}">Back to lesson</a></div>
+      </div>
       <p id="review-message" role="status"></p><div id="review-next" class="form-actions"></div>
     </form>`;
   function changeCheck(phrase) {
@@ -956,6 +991,22 @@ function renderReview(lesson, scheduled, review) {
       ? `<a class="button primary" href="#lesson/${next.id}">Next session →</a>`
       : '<a class="button" href="#practice">Back to saved lesson →</a>')
       + '<a class="button" href="#progress">View log</a>';
+    if (guided && stored && (progress.resume === lesson.id || progress.resume === next?.id)) {
+      const retry = starterRetry(lesson, score);
+      const advance = !retry && progress.resume === next?.id;
+      if (advance || (retry && progress.resume === lesson.id)) {
+        $("review-fields").hidden = true;
+        const current = advance ? (record.wholeRecall ? "memory" : next.id) : lesson.id;
+        main.querySelector(".journey-steps").outerHTML = journeySteps(current);
+        const outcome = record.wholeRecall ? `Tomorrow · Play the whole tune from memory at ${bpm} BPM.`
+          : retry ? "Try a shorter pattern, then check again." : "Target met.";
+        $("review-message").textContent = `${score} of ${total} · ${outcome}`;
+        const action = retry ? `#retry/${lesson.id}` : `#lesson/${next.id}`;
+        $("review-next").innerHTML = `<a class="button primary" href="${action}">${retry ? retry.retry : esc(next.title)} →</a>
+          <a class="text-button" href="${retry ? "#practice" : "#progress"}">${retry ? "Back to practice" : "View log"}</a>`;
+        $("review-next").firstElementChild.focus();
+      }
+    }
     renderSidebar(lesson.id);
   });
 }
@@ -968,13 +1019,14 @@ const openingDue = () => dueReviews(sortedPractice()).find(({ lesson }) => lesso
 const todayOpening = () => progress.phraseReviews.find(({ day }) => day === localDay());
 
 function renderOpeningReviewCard() {
-  const review = openingDue();
-  if (!review || todayOpening()) return;
+  const whole = HarpProgress.firstTuneReview();
+  const review = whole || openingDue();
+  if (whole ? !whole.due : !review || todayOpening()) return;
   const anchor = main.querySelector(".focus-extras") || main.querySelector(".lesson-heading");
   anchor.insertAdjacentHTML("afterend", `
     <section class="content-panel opening-card" aria-labelledby="opening-card-title">
-      <div><h2 id="opening-card-title">Review · Hot Cross Buns opening</h2><p>${review.bpm} BPM · One phrase from memory</p></div>
-      <a class="button" href="#recall-opening">Start review</a>
+      <div><h2 id="opening-card-title">Review · Hot Cross Buns${whole ? "" : " opening"}</h2><p>${review.bpm} BPM · ${whole ? "Whole song" : "One phrase"} from memory</p></div>
+      <a class="button" href="${whole ? "#memory/hot-cross-buns/-1/" + review.bpm : "#recall-opening"}">Start review</a>
     </section>`);
 }
 
