@@ -1,4 +1,4 @@
-/* Compact first four lessons. All other routes use the standard practice layout. */
+/* Compact lesson player. Songbook routes use the standard practice layout. */
 .layout:has(.focus-session) { padding-top: 21px; }
 .focus-session {
   --gold: #ffce75;
@@ -202,8 +202,23 @@
 .focus-extras details[open] { flex: 100%; max-width: none; min-width: 0; padding: 5px 15px 15px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
 .focus-extras .toggles { margin: 0; }
 .focus-extras .practice-tools-row { align-items: center; }
-.focus-extras .player-heading:has(#phrase-control[hidden]) { display: none; }
-.focus-extras .phrase-control { margin-top: 8px; }
+.focus-session .phrase-control {
+  display: flex;
+  margin-top: 9px;
+  gap: 8px;
+  font-size: 0;
+  justify-content: space-between;
+}
+.focus-session .phrase-control select {
+  min-width: 0;
+  min-height: 36px;
+  max-width: 22rem;
+  border-color: var(--line);
+  font: 650 13px var(--sans);
+  border-radius: 8px;
+}
+.focus-session .phrase-position { font: 650 11px var(--mono); white-space: nowrap; }
+.focus-session .note-tile.break { margin-right: 7px; }
 .focus-session #onboarding-launcher { margin-top: 18px; }
 .focus-session .onboarding-launcher { display: flex; }
 .focus-session #reference-panel { margin-top: 10px; }
@@ -265,7 +280,8 @@
   .focus-session .note-tile.rest b { font-size: 11px; }
   .focus-session .lane { gap: 6px; }
   .focus-session .lane:has([data-note="8"]:last-child) { gap: 4px; }
-  .focus-session .lane:has([data-note="8"]:last-child) .note-tile { min-width: 26px; }
+  .focus-session .lane:has([data-note="8"]:last-child) .note-tile:not(.wide-tab) { min-width: 26px; }
+  .focus-session .lane .note-tile.wide-tab { min-width: 39px; }
   .focus-session .phrase-guide .form-actions:has([data-guide=ear]:not([hidden])) .toggle { flex-direction: column; font-size: 11px; gap: 3px; }
   .focus-session .phrase-guide .form-actions:has([data-guide=ear]:not([hidden])) .toggle:last-child { flex: 1.2; }
 }
@@ -297,6 +313,8 @@
   .focus-controls { padding-block: 9px 5px; }
   .focus-session .lane { margin-bottom: 6px; }
   .focus-session .note-tile { min-width: 30px; min-height: 49px; padding-block: 3px; }
+  .focus-session .next-note b { font-size: 11px; }
+  .focus-session .cue:has(.pitch-name) { font-size: 18px; }
   .focus-session .transport { gap: 4px; }
   .focus-session .transport .button, .focus-session #tempo { min-height: 40px; }
   .focus-session .transport .icon-button { min-width: 33px; }

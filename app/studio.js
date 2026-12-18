@@ -56,8 +56,8 @@ function setRoute(focus = false) {
     ? { active: view.activeLesson, bpm: engine.state.bpm, phrase: view.range && Number($("phrase").value) < 0
       ? view.events.slice(0, view.range.start).filter(n => n.phraseEnd).length : Number($("phrase").value) } : null;
   if (view?.tempoSteps) cancelTempoSteps();
-  if (view?.range) engine.setLoop(view.fullLoop);
   if (view?.modelSettings) stopPhrasePlayback();
+  if (view?.range) engine.setLoop(view.fullLoop);
   cancelListening?.();
   cancelListening = null;
   closeEarDrill?.();
@@ -285,7 +285,7 @@ function renderPractice(entry, isSong, openingReview = false) {
        <label><select aria-label="Session length" id="session-duration">${lengths.map((length) => `<option value="${length}" ${length === progress.duration ? "selected" : ""}>${length} min</option>`).join("")}</select></label>`;
   $("steps").hidden = isSong;
   $("prompt").hidden = isSong;
-  if (!isSong) view.focus = HarpFocusPlayer.mount(main, entry);
+  if (!isSong) view.focus = HarpFocusPlayer.mount(main);
   $("harp").innerHTML = harpMarkup(showPitches);
   const labelPitchToggle = () => {
     $("pitch-toggle").textContent = showPitches ? "Hide note map" : "Show note map";
@@ -434,6 +434,7 @@ function renderPhraseGuide(mode = "") {
   $("phrase-guide").hidden = false;
   $("practice-bench").hidden = withoutTab;
   $("practice-player").hidden = withoutTab;
+  $("lesson-goal").hidden = withoutTab;
   $("prompt").hidden = view.isSong || withoutTab;
   $("reference-panel").hidden = withoutTab || !view.hasReferences;
   $("phrase-guide-actions").hidden = withoutTab;
@@ -527,8 +528,8 @@ function openStep(index) {
     cancelListening = HarpListeningDrill.render(listeningDrill, { onPlayback: () => engine.stop() });
   }
   $("phrase-control").hidden = step.phrases.length < 2;
-  $("phrase").innerHTML = '<option value="-1">All phrases</option>' +
-    step.phrases.map((phrase, i) => `<option value="${i}">${phrase.title}</option>`).join("");
+  $("phrase").replaceChildren(new Option("All phrases", "-1"), ...step.phrases.map((phrase, i) =>
+    new Option(isSong ? phrase.title : (i + 1) + " · " + phrase.title, String(i))));
   $("lane-hint").textContent = "Tap a note to hear it. Small numbers show beats." + (step.phrases.some((phrase) => phrase.events.some((note) => note.bend)) ? " ′ marks a bend." : "");
   if (view.openingReview) $("lesson-action").innerHTML = '<a class="button" href="#progress">View practice log</a>';
   else if (isSong) {

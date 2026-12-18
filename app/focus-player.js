@@ -1,9 +1,8 @@
 "use strict";
 
-// Reuse the practice controls and their listeners. Later lessons and songs keep
-// the full player, including the wrapping lane for longer imported studies.
+// The lesson deck reuses the practice controls and their listeners.
+// Songbook studies keep their own wrapping timeline and pitch controls.
 const HarpFocusPlayer = (() => {
-  const starterLessons = new Set(["first-sound", "same-hole", "one-hole-over", "first-tune"]);
   const icons = {
     hear: "M3 15v-3a9 9 0 0 1 18 0v3 M3 14a2 2 0 0 1 2-2h2v8H5a2 2 0 0 1-2-2z M21 14a2 2 0 0 0-2-2h-2v8h2a2 2 0 0 0 2-2z",
     try: "M3 12h3l3-8 5 16 3-8h4",
@@ -17,8 +16,7 @@ const HarpFocusPlayer = (() => {
     return node;
   }
 
-  function mount(main, lesson) {
-    if (!starterLessons.has(lesson.id)) return null;
+  function mount(main) {
     main.classList.add("focus-session");
     const id = name => document.getElementById(name);
     const heading = main.querySelector(".lesson-heading");
@@ -43,11 +41,17 @@ const HarpFocusPlayer = (() => {
     const bench = id("practice-bench");
     const guide = id("phrase-guide");
     tools.querySelector(".practice-tools-row").prepend(main.querySelector(".toggles"));
-    tools.append(player.querySelector(".player-heading"));
+    const phraseControl = id("phrase-control");
+    const phraseProgress = document.createElement("span");
+    phraseProgress.className = "phrase-position";
+    phraseProgress.setAttribute("aria-hidden", "true");
+    phraseControl.append(phraseProgress);
+    player.append(phraseControl);
     id("lane-title").classList.add("sr-only");
     id("lane-hint").classList.add("sr-only");
     id("tempo").setAttribute("aria-label", "Tempo");
     id("restart").textContent = "↺";
+    player.querySelector(".player-heading").classList.add("sr-only");
     player.prepend(lane);
     for (const button of guide.querySelectorAll("#phrase-guide-actions button")) {
       button.insertAdjacentHTML("afterbegin", `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[button.dataset.guide]}"/></svg>`);
@@ -71,15 +75,21 @@ const HarpFocusPlayer = (() => {
     // Give each held count a separate tick. Two attacks per beat share a
     // beat number, but the engine's note index lights each attack independently.
     let starts = [];
+    let segments = [];
     function drawRhythm(events, drilling) {
       starts = [];
+      segments = [];
+      let phrase = Math.max(0, Number(id("phrase").value));
       let start = 0;
       for (const tile of lane.children) {
         const index = Number(tile.dataset.note);
-        const { beats, midi } = events[index];
+        const { beats, midi, phraseEnd } = events[index];
         starts.push(start);
+        segments.push(phrase);
+        if (phraseEnd) phrase++;
         tile.style.setProperty("--duration", beats);
         tile.classList.toggle("half-beat", beats === 0.5);
+        if (tile.querySelector("b").textContent.length > 2) tile.classList.add("wide-tab");
         if (midi === null) tile.querySelector("b").textContent = "Rest";
         const counts = group("beat-marks");
         counts.setAttribute("aria-hidden", "true");
@@ -104,6 +114,10 @@ const HarpFocusPlayer = (() => {
       if (playingNote) id("cue-label").textContent = state.finished ? "Complete"
         : `Beat ${elapsed + 1} of ${Math.ceil(duration)}`;
       const tile = lane.children[index];
+      if (!phraseControl.hidden) {
+        const label = `Phrase ${segments[index] + 1} / ${id("phrase").options.length - 1}`;
+        if (phraseProgress.textContent !== label) phraseProgress.textContent = label;
+      }
       const tickIndex = Math.max(0, Math.floor(elapsed + starts[first] - starts[index]));
       const active = playingNote && !state.finished ? tile.querySelector(".beat-marks").children[tickIndex] : null;
       const old = lane.querySelector(".beat-marks [aria-current]");
