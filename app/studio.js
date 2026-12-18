@@ -51,6 +51,7 @@ function renderSidebar(current) {
 function setRoute(focus = false) {
   const [route, id] = location.hash.slice(1).split("/");
   if (route === "main" && focus) return;
+  HarpSetlist.close();
   HarpProgress.refresh();
   const review = route === "review" && view && !view.isSong && id === view.entry.id
     ? { active: view.activeLesson, bpm: engine.state.bpm, phrase: view.range && Number($("phrase").value) < 0
@@ -68,9 +69,9 @@ function setRoute(focus = false) {
   closeOnboarding?.();
   closeOnboarding = null;
   engine.stop();
-  main.classList.remove("focus-session", "no-tab", "less-help");
+  main.classList.remove("focus-session", "no-tab", "less-help", "player-only");
 
-  const activeTab = ({ song: "songs", memory: "songs", songs: "songs", curriculum: "curriculum", import: "import", map: "map",
+  const activeTab = ({ song: "songs", memory: "songs", songs: "songs", sets: "songs", curriculum: "curriculum", import: "import", map: "map",
     progress: "progress", recall: "progress", "recall-opening": "progress", onboarding: "onboarding",
     offline: HarpOffline.available ? "offline" : "practice" })[route] ?? "practice";
   HarpShell.setSection(activeTab);
@@ -80,10 +81,14 @@ function setRoute(focus = false) {
   if (activeTab === "practice") renderSidebar(lesson.id);
 
   if (route === "curriculum") renderCurriculum();
+  else if (route === "sets") HarpSetlist.render();
   else if (song) {
     HarpOnboarding.record("song");
     renderPractice(song, true);
-    if (route === "memory") HarpSongRecall.start(Number(location.hash.split("/")[2]));
+    if (route === "memory") {
+      const [, , phrase, tempo] = location.hash.split("/");
+      HarpSongRecall.start(Number(phrase), Number(tempo));
+    }
   }
   else if (activeTab === "songs") renderSongs();
   else if (route === "import") renderImport(byId(progress.pieces, id));
@@ -238,12 +243,13 @@ function savePracticeSetting(change) {
   showSaveStatus();
 }
 
-function renderPractice(entry, isSong, openingReview = false) {
+function renderPractice(entry, isSong, openingReview = false, performing = false) {
   main.replaceChildren($("practice-template").content.cloneNode(true));
   const activeLesson = !isSong && entry === resumeLesson();
   const position = activeLesson ? progress.position : null;
-  view = { entry, isSong, openingReview, activeLesson, step: 0, events: [], preview: null, completedCycles: 0 };
-  if (isSong && entry.category === "Imported") {
+  view = { entry, isSong, openingReview, activeLesson, step: 0, events: [], preview: null, completedCycles: 0,
+    performing, reviewable: isSong && !openingReview && !performing };
+  if (view.reviewable && entry.category === "Imported") {
     view.study = byId(progress.pieces, entry.id);
     const controls = document.createElement("div");
     controls.id = "study-controls";
@@ -284,7 +290,7 @@ function renderPractice(entry, isSong, openingReview = false) {
   $("steps").hidden = isSong;
   $("prompt").hidden = isSong;
   if (!openingReview) view.focus = HarpFocusPlayer.mount(main, isSong);
-  if (isSong && !openingReview) HarpSongRecall.mount();
+  if (view.reviewable) HarpSongRecall.mount();
   $("harp").innerHTML = harpMarkup(showPitches);
   const labelPitchToggle = () => {
     $("pitch-toggle").textContent = showPitches ? "Hide note map" : "Show note map";
@@ -301,7 +307,7 @@ function renderPractice(entry, isSong, openingReview = false) {
     view.preview = event;
     renderPlayback(engine.state);
   });
-  const bpm = position?.bpm ?? (isSong && !openingReview ? HarpProgress.songStatus(entry.id).latest?.bpm : null) ?? entry.bpm;
+  const bpm = position?.bpm ?? (view.reviewable ? HarpProgress.songStatus(entry.id).latest?.bpm : null) ?? entry.bpm;
   $("tempo").innerHTML = [...new Set([40, 50, entry.bpm, bpm, 80, 96, 112])].sort((a, b) => a - b)
     .map((bpm) => `<option value="${bpm}">${bpm} BPM</option>`).join("");
   $("tempo").value = String(bpm);
@@ -416,6 +422,7 @@ function renderStepTip() {
 }
 
 function renderPhraseGuide(mode = "") {
+  if (view.performing) return;
   $("reference-panel").hidden = !view.hasReferences;
   if (!view.focus && !view.study) return;
   const opening = view.entry.id === recallLessonId && view.step === 0;
@@ -438,7 +445,7 @@ function renderPhraseGuide(mode = "") {
   $("reference-panel").hidden = withoutTab || !view.hasReferences;
   $("phrase-guide-actions").hidden = withoutTab;
   $("phrase-guide-reveal").hidden = !recalled;
-  if (view.isSong && !view.openingReview) HarpSongRecall.show(recalled);
+  if (view.reviewable) HarpSongRecall.show(recalled);
   $("ear-guide").hidden = !matching;
   $("phrase-guide-title").textContent = matching ? "Match by ear" : recalled ? "Your turn" : "Practice modes";
   $("phrase-guide-title").classList.toggle("sr-only", !withoutTab);
@@ -596,7 +603,7 @@ function studyPattern(index, requestedShift) {
 }
 
 function loadPhrase(index, drill = false, shift) {
-  if (view?.isSong && !view.openingReview) HarpSongRecall.fade(false);
+  if (view.reviewable) HarpSongRecall.fade(false);
   stopPhrasePlayback();
   cancelTempoSteps();
   if (view.range) engine.setLoop(view.fullLoop);
@@ -610,7 +617,7 @@ function loadPhrase(index, drill = false, shift) {
   view.events = phrases.flatMap((phrase, phraseIndex) => phrase.events.map((note, i) => ({
     ...note, phraseEnd: i === phrase.events.length - 1 && phraseIndex < phrases.length - 1
   })));
-  if (view.isSong && !view.openingReview) HarpSongRecall.scope(index);
+  if (view.reviewable) HarpSongRecall.scope(index);
   $("lane").innerHTML = view.events.map((note, i) => {
     const isRest = note.midi === null;
     const label = isRest ? "Rest" : `Hole ${note.hole} ${noteAction(note)}, ${noteName(note.midi)}`;
@@ -641,6 +648,7 @@ function renderPlayback(state) {
     else if (newPass) view.tempoSteps.ready = true;
   }
   view.completedCycles = state.completedCycles;
+  if (view.performing && state.finished && !state.playing) HarpSetlist.finished();
   if (view.modelSettings && state.finished && !state.playing) {
     restoreModelSettings();
     state = engine.state;
@@ -1089,6 +1097,10 @@ function renderProgress() {
 
 window.addEventListener("hashchange", () => setRoute(true));
 document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && main.classList.contains("player-only")) {
+    $("focus-exit").click();
+    return;
+  }
   if (!view || view.guideMode === "memory" || view.guideMode === "ear" || view.rangeDraft || event.repeat || event.target.closest("button, a, input, select, textarea, summary")) return;
   if (event.code === "Space") {
     event.preventDefault();

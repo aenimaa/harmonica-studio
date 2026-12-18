@@ -44,7 +44,8 @@
 
     container.innerHTML = `
       <header class="page-intro simple-head"><h1>Songbook</h1>
-        <a class="button" href="#import" aria-label="Import audio or MIDI">+ Import</a>
+        <div class="song-actions"><a class="button" href="#sets">My set</a>
+          <a class="text-button" href="#import" aria-label="Import audio or MIDI">+ Import</a></div>
       </header>
       <div class="songbook-controls">
         <label class="songbook-search">Search songs

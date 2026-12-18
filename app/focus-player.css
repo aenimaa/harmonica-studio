@@ -1,4 +1,4 @@
-/* Compact lesson player. Songbook routes use the standard practice layout. */
+/* Compact lesson and song player. */
 .layout:has(.focus-session) { padding-top: 21px; }
 .focus-session {
   --gold: #ffce75;
@@ -171,6 +171,7 @@
 .focus-session .transport .play { min-width: 0; font-size: 16px; border-color: #e9b55d; letter-spacing: -.015em; }
 .focus-session .transport .icon-button { min-width: 46px; border-color: var(--line); background: var(--deck); }
 .focus-session .transport .tempo { font-size: 0; gap: 0; }
+.focus-session .set-transport #sound { grid-column: 1 / -1; justify-self: center; min-height: 34px; background: none; border: none; color: var(--blue); }
 .focus-session #tempo { font: 650 14px var(--sans); border-color: var(--line); padding-inline: 13px; }
 .focus-session #phrase-guide-actions { display: flex; flex-wrap: nowrap; gap: 6px; margin: 11px 0 0; }
 .focus-session .phrase-guide .toggle {
@@ -413,4 +414,23 @@
   .focus-session .transport .icon-button { min-width: 32px; }
   .focus-session .transport .play { padding-inline: 3px; font-size: 14px; }
   .focus-session .transport { gap: 4px; }
+}
+
+/* Focus mode keeps one instruction and the instrument in view. */
+body:has(.player-only) :is(.masthead, .sidebar, .footer),
+.player-only :is(.lesson-context, .lesson-meta, .mobile-sessions, .steps, .focus-extras, #onboarding-launcher,
+  .pitch-row, #pitch-toggle, #reference-panel, .opening-card, .pitch-name, #study-controls, #song-feedback),
+.player-only .note-tile small, .player-only .focus-title::after { display: none; }
+.layout:has(.player-only) { display: block; max-width: 970px; padding-top: clamp(12px,4vh,44px); }
+.player-only .lesson-heading { width: auto; float: none; flex-wrap: nowrap; gap: 12px; }
+.player-only .lesson-heading h1 { font-size: clamp(21px,4vw,31px); padding: 0; }
+.player-only .note-tile b { font-size: clamp(21px,4vw,30px); margin-block: auto; }
+.player-only .note-tile.wide-tab b { font-size: 19px; }
+.player-only #focus-exit { font-size: 13px; flex-shrink: 0; }
+.player-only .bench-footer { justify-content: center; }
+.player-only .prompt { margin-bottom: 5px; }
+.player-only :is(#foundation-toggle, #listening-drill, #move-example) { display: none; }
+@media (max-width: 540px) {
+  .player-only .note-tile b { font-size: 19px; }
+  .player-only .note-tile.wide-tab b { font-size: 16px; }
 }

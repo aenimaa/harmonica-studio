@@ -16,6 +16,8 @@ All **18 lessons** use the same compact player. Tap **Hear it** to listen once. 
 
 On longer tunes the tab scrolls with the current hole. Each mark below a note shows a count. Use **All phrases** below Play to choose one section, or follow the phrase counter through the whole tune.
 
+Want fewer things on screen? Choose **Practice tools → Focus mode**. Follow the numbered holes, arrows and beats. **Exit focus** or **Esc** restores the full player without interrupting playback.
+
 | In the app | What you do |
 |---|---|
 | **Practice** | Start with **Your first clean note**. Hold 4 blow, switch to 4 draw, then move to 5 in a short warm-up. Practice reopens paused at your saved step and tempo. A preview keeps your place, even after a self-check. Choose **Make current** to switch lessons. |
@@ -33,6 +35,16 @@ Open a tune in [Songs](https://aenimaa.github.io/harmonica-studio/#songs). Keep 
 Rate your first try and mark a tricky phrase to retry. The app keeps the first rating of each day separately for the song and each phrase. Your lesson stays in place. **Reveal without scoring** skips the rating.
 
 [Progress](https://aenimaa.github.io/harmonica-studio/#progress) opens a due review at your saved tempo with the tab hidden. A first clean try or a cue brings it back tomorrow. Further clean days extend the gap to 3, 7 and 14 days. **Learned** means two or more clean days in a row. These are your own ratings.
+
+## Build a personal set
+
+<p><img src="docs/images/focus.png" width="270" alt="Focus mode showing hole 4 and its breath pattern"> <img src="docs/images/set.png" width="270" alt="Three tunes in My set with a tempo for each"></p>
+
+Open [Songs → My set](https://aenimaa.github.io/harmonica-studio/#sets) and add 3–5 built-in tunes or saved studies. Use ↑ and ↓ to change the order, choose a tempo for each tune, then select **Done**.
+
+**Play** runs through the set with four seconds to breathe between tunes. Pause the break or choose **Play now**. **Recall** starts a self-check at that tune’s set tempo. Playback alone never earns a rating.
+
+Archived studies keep their place and are skipped until restored. You need three active tunes to start. A progress backup restores the set on a new device and preserves an existing set on import.
 
 ## Install and practice offline
 

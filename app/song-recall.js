@@ -48,11 +48,12 @@ const HarpSongRecall = (() => {
     loadPhrase(index);
   }
 
-  function start(index) {
+  function start(index, tempo) {
     const target = Number.isInteger(index) && playable(view.entry, index) ? index : -1;
     select(target);
     const latest = status().latest;
-    if (latest) engine.setTempo(latest.bpm);
+    if (Number.isInteger(tempo) && tempo >= 20 && tempo <= 240) engine.setTempo(tempo);
+    else if (latest) engine.setTempo(latest.bpm);
     choosePhraseGuide($('phrase-guide-actions').querySelector('[data-guide="memory"]'));
   }
 
@@ -126,10 +127,13 @@ const HarpSongRecall = (() => {
     const items = [...rows.values()].map(({song, phrase}) => ({song, phrase, ...HarpProgress.songStatus(song.id, phrase)}))
       .sort((a,b) => a.next - b.next);
     const count = items.filter(item => item.due).length;
-    const html = items.length ? `<section class="content-panel memory-list"><h2>Song memory</h2>
-      ${items.map(({song, phrase, label, streak, latest, next, due}) =>
-      `<a href="${link(song, phrase)}"><span><strong>${esc(song.title)}</strong><small>${part(phrase)} · ${latest.bpm} BPM${latest.trouble >= 0 ? " · Retry " + part(latest.trouble).toLowerCase() : ""}</small></span>
-        <span class="${due ? 'due' : streak >= 2 ? 'met' : ''}">${label}<small>${due ? 'Recall →' : when(next)}</small></span></a>`).join("")}</section>` : "";
+    const links = items.map(({song, phrase, label, streak, latest, next, due}) =>
+      `<a href="${link(song, phrase)}"><span><strong>${esc(song.title)}</strong><small>${part(phrase)} · ${latest.bpm} BPM${latest.trouble >= 0 && playable(song,latest.trouble) ? " · Retry " + part(latest.trouble).toLowerCase() : ""}</small></span>
+        <span class="${due ? 'due' : streak >= 2 ? 'met' : ''}">${label}<small>${due ? 'Recall →' : when(next)}</small></span></a>`);
+    const html = links.length ? `<section class="content-panel memory-list"><h2>Song memory</h2>
+      ${links.slice(0,3).join("")}
+      ${links.length > 3 ? `<details><summary>Show ${links.length - 3} more</summary>${links.slice(3).join("")}</details>` : ""}
+      </section>` : "";
     return {html,count};
   }
   return {mount, show, scope, fade, start, overview, link};

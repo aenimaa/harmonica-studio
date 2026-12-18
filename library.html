@@ -31,6 +31,8 @@
     #starter-path { scroll-margin-block-start: 80px; }
     .library-group { margin: 23px 0; }
     .library-group h2 { font: 500 29px/1.1 var(--serif); letter-spacing: -.045em; margin: 0 0 9px; }
+    details.library-group { margin: 8px 0; padding: 14px; }
+    .library-group[open] > summary { margin-bottom: 12px; }
     .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
     .library-item { margin: 0; padding: 13px 15px; }
     .library-item h3 { margin: 4px 0 5px; font-size: 17px; overflow-wrap: anywhere; }
@@ -58,10 +60,9 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="masthead" data-studio-header="library"></header>
   <main class="layout full" id="main" tabindex="-1">
-    <header class="page-intro">
-      <h1>Song &amp; lesson library</h1>
-      <p>Find a lesson or song by title, skill or hole.</p>
-      <a class="library-jump" href="#starter-path">See the four-session starter path ↓</a>
+    <header class="page-intro simple-head">
+      <h1>Library</h1>
+      <a class="library-jump" href="#starter-path">Starter path ↓</a>
     </header>
     <form class="content-panel library-tools" id="library-filters" aria-label="Filter the library">
       <label class="library-search">Search <input id="library-search" type="search" placeholder="Title, hole 4 or holes 4–5"></label>

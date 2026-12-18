@@ -13,7 +13,6 @@
     { title: "A shuffle through twelve bars", stage: 4, skill: "Blues groove", range: "4–6", detail: "Carry a shuffle pulse through the chord changes at a steady tempo." },
     { title: "Hear a call, play an answer", stage: 4, skill: "Call and response", range: "4–6", detail: "Listen to a short model, take the next count and play the answering phrase." },
     { title: "Find a familiar melody by ear", stage: 5, skill: "Ear training", detail: "Hum a familiar hook, find its first hole and map one phrase at a time." },
-    { title: "Build a personal performance set", stage: 5, skill: "Personal repertoire and routine", detail: "Choose three to five full tunes, then practice clean starts, finishes and recall over several days." }
   ];
   const plannedSongs = [
     { title: "Oh! Susanna", family: "Starter", detail: "Follow-on starter candidate for jumps. Check a short F♯ arrangement before adding." },
@@ -64,17 +63,18 @@
   const groups = [
     saved, archived,
     {
-      title: "Ready-to-play lessons", kind: "lesson", status: "ready",
+      title: "Lessons", kind: "lesson", status: "ready",
       items: lessons.map((lesson, i) => ({
         title: lesson.title, meta: parts("Session " + (i + 1), stageName(lesson.stage), holeLabel(lesson.range), lesson.bpm + " BPM"),
         detail: lesson.goal, target: lesson.check.target + "/" + lesson.check.total + " self-check target",
-        links: [["Open lesson", "index.html#lesson/" + lesson.id]], refs: lesson.refs,
+        links: [["Open lesson", "index.html#lesson/" + lesson.id],
+          ...(lesson.id === "repertoire-review" ? [["My set", "index.html#sets"]] : [])], refs: lesson.refs,
         hints: parts(lesson.skill, lesson.check.instruction),
         ...HarpStudySearch.noteInfo(lesson.steps.flatMap((step) => step.phrases))
       }))
     },
     {
-      title: "Ready-to-play songs and studies", kind: "song", status: "ready",
+      title: "Songs", kind: "song", status: "ready",
       items: songs.map(songEntry)
     },
     {
@@ -115,10 +115,10 @@
     }).join("");
     return `<article class="content-panel library-item">
       <div class="library-meta">${escape(item.meta)}</div><h3>${escape(item.title)}</h3>
-      <p>${escape(item.detail)}${item.target ? " · " + escape(item.target) : ""}</p>
+      ${item.refs?.length ? "" : `<p>${escape(item.detail)}${item.target ? " · " + escape(item.target) : ""}</p>`}
       ${preview ? `<div class="library-tab" role="group" aria-label="Opening notes">${preview}</div>` : ""}
       ${item.links?.length ? `<div class="library-links">${item.links.map(([text, href]) => link(text, href, text + " · " + item.title)).join("")}</div>` : ""}
-      ${item.refs?.length ? `<details><summary>Online sources (${item.refs.length})</summary><ul>${item.refs.map((ref) => `<li>${link(ref.title, ref.href)}</li>`).join("")}</ul></details>` : ""}
+      ${item.refs?.length ? `<details><summary>Details &amp; sources</summary><p>${escape(item.detail)}${item.target ? " · " + escape(item.target) : ""}</p><ul>${item.refs.map((ref) => `<li>${link(ref.title, ref.href)}</li>`).join("")}</ul></details>` : ""}
     </article>`;
   }
 
@@ -139,7 +139,13 @@
       const items = group.items.filter(matchesSearch);
       if (!items.length) return "";
       matches += items.length;
-      return `<section class="library-group"><h2>${group.title} (${items.length})</h2><div class="library-grid">${items.map(itemMarkup).join("")}</div></section>`;
+      const title = group.title + " (" + items.length + ")";
+      const grid = `<div class="library-grid">${items.map(itemMarkup).join("")}</div>`;
+      if (group.status === "reference" || group.status === "candidate") {
+        const open = search.value.trim() || status.value !== "all";
+        return `<details class="library-group content-panel" ${open ? "open" : ""}><summary>${title}</summary>${grid}</details>`;
+      }
+      return `<section class="library-group"><h2>${title}</h2>${grid}</section>`;
     }).join("") || '<p class="content-panel">No library entries match these filters.</p>';
     count.textContent = (matches === 1 ? "1 entry" : matches + " entries") +
       (HarpProgress.storageError ? " · Could not read saved studies on this device." : "");

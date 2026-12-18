@@ -46,6 +46,29 @@ const HarpFocusPlayer = (() => {
     const bench = id("practice-bench");
     const guide = id("phrase-guide");
     tools.querySelector(".practice-tools-row").prepend(main.querySelector(".toggles"));
+    // Keep an uncluttered holes-only view one action away, without adding
+    // another permanent control to the transport or changing stored settings.
+    const enter = document.createElement("button");
+    enter.id = "focus-enter";
+    enter.className = "button";
+    enter.textContent = "Focus mode";
+    enter.type = "button";
+    const exit = enter.cloneNode();
+    exit.id = "focus-exit";
+    exit.textContent = "Exit focus";
+    exit.hidden = true;
+    tools.querySelector(".practice-tools-row").append(enter);
+    heading.append(exit);
+    function setFocus(on) {
+      main.classList.toggle("player-only", on);
+      tools.open = false;
+      exit.hidden = !on;
+      window.scrollTo(0,0);
+      const returnTo = id("practice-player").hidden ? id("phrase-guide-reveal") : id("play");
+      (on ? exit : returnTo).focus({preventScroll:true});
+    }
+    enter.onclick = () => setFocus(true);
+    exit.onclick = () => setFocus(false);
     const phraseControl = id("phrase-control");
     const phraseProgress = document.createElement("span");
     phraseProgress.className = "phrase-position";

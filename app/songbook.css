@@ -48,6 +48,38 @@
 .song-card .open-song .intro-tab { margin: 0; gap: 3px; }
 .song-card [data-study] { margin-right: 10px; }
 .songbook-listening { margin-top: 12px; }
+.song-actions { display: flex; align-items: center; gap: 12px; }
+.song-actions .text-button { font-weight: 650; }
+.set-page, .set-break { max-width: 650px; margin: 0 auto; }
+.set-back { display: inline-block; font-size: 13px; margin-bottom: 12px; }
+.set-caption { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+#set-tunes { padding: 0 15px; list-style: none; }
+#set-tunes li {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px 12px;
+  padding: 14px 0;
+}
+#set-tunes li + li { border-top: 1px solid var(--line); }
+.set-index { display: grid; place-items: center; width: 30px; height: 30px; color: var(--blue); background: var(--blue-wash); border-radius: 50%; font: 650 14px var(--mono); }
+.set-info { overflow-wrap: anywhere; }
+.set-info small { display: block; color: var(--muted); margin-top: 3px; }
+.set-actions { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.set-actions label { margin-right: auto; font-size: 12px; color: var(--muted); }
+.set-actions input { max-width: 70px; border: 1px solid var(--control-line); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 6px; min-height: 38px; font-size: 16px; }
+.set-actions .button { min-width: 40px; font-size: 17px; }
+#set-add { display: flex; gap: 8px; }
+#set-pick { flex: 1; min-width: 0; min-height: 42px; }
+#set-play { width: 100%; margin-top: 18px; min-height: 48px; }
+#set-play + p, .set-break { text-align: center; }
+.set-break { padding-block: 36px; overflow-wrap: anywhere; }
+.set-break h1 { margin: 12px 0; font: 500 34px/1.1 var(--serif); }
+.set-break .form-actions { justify-content: center; margin: 24px auto 16px; }
+.set-break #set-count { color: var(--blue); font-weight: 700; }
+@media (max-width: 420px) {
+  .set-actions { grid-column: 1 / -1; }
+  .song-actions { gap: 8px; }
+  .song-actions .button { padding-inline: 9px; }
+  .simple-head:has(.song-actions) h1 { font-size: 29px; }
+}
 
 .songbook-status:empty {
   margin: 0;

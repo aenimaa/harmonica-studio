@@ -70,6 +70,14 @@ const HarpProgress = (() => {
     if (data.version === 2 && !Array.isArray(data.pieces)) throw new Error("Unrecognized study backup");
     const pieces = (data.pieces || []).map(HarpAudioWorkshop.validateClip);
     const ids = new Set([...HarpCourse.songs, ...pieces].map(item => item.id));
+    const set = data.setlist ?? [];
+    if (!Array.isArray(set) || set.length > 5 || new Set(set.map(item => item?.id)).size !== set.length) {
+      throw Error("Invalid performance set");
+    }
+    const setlist = set.map(({id, bpm}) => {
+      if (!ids.has(id) || !Number.isInteger(bpm) || bpm < 20 || bpm > 240) throw Error("Invalid set tune");
+      return {id, bpm};
+    });
     const reviews = data.songReviews ?? [];
     if (!Array.isArray(reviews)) throw Error("Invalid song reviews");
     const songReviews = reviews.map(({song, phrase, day, date, bpm, result, trouble}) => {
@@ -93,11 +101,11 @@ const HarpProgress = (() => {
       throw new Error("Unrecognized lesson position");
     }
     return { version: 2, ...(position && { position: { step: position.step, bpm: position.bpm } }), duration: data.duration, resume: data.resume, records, pieces, archived: [...new Set(archive)],
-      songReviews: mergeSongReviews(songReviews),
+      setlist, songReviews: mergeSongReviews(songReviews),
       phraseReviews: mergePhraseReviews(phraseReviews.map(({ day, date, bpm, result }) => ({ day, date, bpm, result }))) };
   }
 
-  const progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [], songReviews: [] };
+  const progress = { version: 2, duration: 10, resume: null, records: [], pieces: [], archived: [], phraseReviews: [], songReviews: [], setlist: [] };
   const passed = (lesson) => progress.records.some((entry) => entry.phrase === undefined && entry.lesson === lesson.id && entry.score >= lesson.check.target);
   const resumeLesson = () => byId(lessons, progress.resume) || lessons.find((lesson) => !passed(lesson)) || lessons[0];
 
@@ -107,6 +115,7 @@ const HarpProgress = (() => {
   const pendingStudies = new Map();
   const pendingArchivedImports = new Set();
   let pendingNewStudy = false;
+  let pendingSetBase;
 
   function readStored() {
     const value = localStorage.getItem(storageKey);
@@ -181,6 +190,11 @@ const HarpProgress = (() => {
     }
     const storedPieces = saved?.pieces ?? [];
     const existingPieces = mergePieces(progress.pieces, storedPieces);
+    // Unrelated saves in an older tab must not undo newer set edits.
+    const base = JSON.stringify(saved?.setlist ?? []);
+    if (change.setlist) progress.setlist = change.setlist;
+    else if (saved && pendingSetBase !== base) progress.setlist = saved.setlist;
+    if (backup && !progress.setlist.length) progress.setlist = backup.setlist ?? [];
     const knownStored = new Set(storedPieces.map((piece) => piece.id));
     if (backup) {
       const known = new Set(existingPieces.map((piece) => piece.id));
@@ -224,8 +238,10 @@ const HarpProgress = (() => {
       pendingArchivedImports.clear();
       pendingPlaceBase = undefined;
       pendingDuration = undefined;
+      pendingSetBase = undefined;
       storageError = false;
     } catch {
+      pendingSetBase = JSON.stringify(progress.setlist) === base ? undefined : base;
       pendingPlaceBase = placeKey(saved) !== placeKey(progress) ? placeKey(saved) : undefined;
       pendingDuration = saved?.duration !== progress.duration ? saved?.duration : undefined;
       storageError = true;
