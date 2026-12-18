@@ -66,7 +66,9 @@ On a computer, open a local copy of `index.html` in Chrome or Edge. Use the head
 
 ## Bring your own melody
 
-Go to **Tools → Import audio or MIDI** and follow the same editor workflow for both sources.
+Open [Import audio or MIDI](https://aenimaa.github.io/harmonica-studio/#import) and choose **Try a sample**. The first five tiles show **4↑ 4↓ 5↑ 4↓ 4↑**. Play the original recording to follow the highlighted hole. Tap a tile to edit its pitch or timing.
+
+**×** marks a note you can’t play with the current settings. **Transpose & bends** opens when a note blocks saving. Try **Best fit**, edit the note, or keep it as a rest. **?** flags a pitch worth checking by ear.
 
 | Choose | Review and fit | Save and practice |
 |---|---|---|

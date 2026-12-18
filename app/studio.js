@@ -264,7 +264,7 @@ function renderPractice(entry, isSong, openingReview = false, performing = false
     });
   }
   showSaveStatus();
-  if (!isSong) HarpOnboarding.mount($("onboarding-launcher"));
+  if (activeLesson) HarpOnboarding.mount($("onboarding-launcher"));
   if (!activeLesson) {
     const context = document.createElement("div");
     context.className = "lesson-context";

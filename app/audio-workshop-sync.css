@@ -1,4 +1,6 @@
 .audio-list tr[aria-current="true"] { background: var(--blue-wash); }
+.audio-list tr:focus-within { outline: 2px solid var(--focus); outline-offset: -2px; }
+.audio-list .edit-index { display: inline-block; margin-right: 6px; color: var(--muted); font: 12px var(--mono); }
 
 .audio-list .source-seek {
   display: block;
@@ -6,4 +8,47 @@
   margin-top: 4px;
   padding: 2px 6px;
   font-size: 11px;
+}
+
+@media (max-width: 480px) {
+  .audio-list table, .audio-list tbody { display: block; min-width: 0; width: 100%; }
+  .audio-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .audio-list tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .audio-list tbody tr:last-child { border-bottom: 0; }
+  .audio-list tbody td { display: block; min-width: 0; padding: 0; border: 0; }
+  .audio-list td:nth-child(1) { grid-area: 1 / 1 / 2 / 5; padding-right: 46px; }
+  .audio-list td:nth-child(2) { grid-area: 3 / 1 / 4 / 3; }
+  .audio-list td:nth-child(3) { grid-area: 3 / 3 / 4 / 5; }
+  .audio-list td:nth-child(4) { grid-area: 2 / 1 / 3 / 5; }
+  .audio-list td:nth-child(5) { grid-area: 1 / 4 / 2 / 5; justify-self: end; }
+  .audio-list td:nth-child(2)::before,
+  .audio-list td:nth-child(3)::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-weight: 650;
+  }
+  .audio-list td:nth-child(2)::before { content: "Start (s)"; }
+  .audio-list td:nth-child(3)::before { content: "End (s)"; }
+  .audio-list input { width: 100%; min-height: 44px; padding: 5px 7px; font-size: 16px; }
+  .audio-list .pitch-controls button,
+  .audio-list .remove-note,
+  .audio-list .source-seek { min-width: 44px; min-height: 44px; }
+  .audio-list .pitch-controls [data-edit="preview"] { margin-inline: 3px; }
+  .audio-list .mapped-note,
+  .audio-list .pitch-warning,
+  .audio-list .fit-note-outcome,
+  .audio-list .source-seek { font-size: 13px; }
 }

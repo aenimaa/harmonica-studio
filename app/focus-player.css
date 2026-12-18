@@ -220,10 +220,25 @@
 }
 .focus-session .phrase-position { font: 650 11px var(--mono); white-space: nowrap; }
 .focus-session .note-tile.break { margin-right: 7px; }
-.focus-session #onboarding-launcher { margin-top: 18px; }
-.focus-session .onboarding-launcher { display: flex; }
-.focus-session #reference-panel { margin-top: 10px; }
-.focus-session #reference-panel summary { padding-bottom: 6px; }
+.focus-extras .lesson-action #advance {
+  border: 1px solid var(--selection-line);
+  background: var(--blue-wash);
+  padding-inline: 9px;
+}
+.lesson-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; }
+.lesson-links:has(> :not([hidden])) { border-top: 1px solid var(--line); }
+.lesson-links .resource-panel { border: 0; padding: 0; margin: 0; }
+.lesson-links .resource-panel[open] { flex-basis: 100%; }
+.lesson-links summary { padding: 12px 0; }
+.lesson-links #onboarding-launcher { margin-left: auto; }
+.lesson-links .onboarding-launcher {
+  display: flex;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  margin: 0;
+  padding-inline: 0;
+}
 .focus-session .song-heading { float: none; width: auto; margin-bottom: 10px; }
 .focus-session .song-heading h1 { font-size: clamp(24px, 4vw, 36px); overflow-wrap: anywhere; }
 .focus-session .song-heading .lesson-meta { display: none; }
@@ -418,7 +433,7 @@
 
 /* Focus mode keeps one instruction and the instrument in view. */
 body:has(.player-only) :is(.masthead, .sidebar, .footer),
-.player-only :is(.lesson-context, .lesson-meta, .mobile-sessions, .steps, .focus-extras, #onboarding-launcher,
+.player-only :is(.lesson-context, .lesson-meta, .mobile-sessions, .steps, .focus-extras, .lesson-links, #onboarding-launcher,
   .pitch-row, #pitch-toggle, #reference-panel, .opening-card, .pitch-name, #study-controls, #song-feedback),
 .player-only .note-tile small, .player-only .focus-title::after { display: none; }
 .layout:has(.player-only) { display: block; max-width: 970px; padding-top: clamp(12px,4vh,44px); }

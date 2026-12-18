@@ -76,7 +76,8 @@
         container.closest("main")?.focus({ preventScroll: true });
       }
       container.hidden = hide;
-      launcher.count.textContent = progress;
+      launcher.count.textContent = count + "/" + total;
+      launcher.count.setAttribute("aria-label", progress);
     }
     if (view) {
       view.count.textContent = progress;

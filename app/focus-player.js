@@ -87,7 +87,10 @@ const HarpFocusPlayer = (() => {
     const extras = group("focus-extras", id("tip"), tools, id("lesson-action"));
     const deck = group("focus-deck", bench, group("focus-controls", player, guide));
     id("prompt").after(deck, extras);
-    id("reference-panel").after(id("onboarding-launcher"));
+    const references = id("reference-panel");
+    const links = group("lesson-links");
+    references.before(links);
+    links.append(references, id("onboarding-launcher"));
 
     function showStep(step, drilling) {
       const button = id("foundation-toggle");

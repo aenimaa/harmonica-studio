@@ -189,40 +189,43 @@ const HarpAudioWorkshop = (() => {
     let currentSourceRow = null;
     container.innerHTML = `
       <header class="page-intro"><h1>Audio &amp; MIDI to tab</h1></header>
-      <section class="content-panel import-start" aria-labelledby="audio-source-title">
-        <h2 id="audio-source-title" class="sr-only">Choose a melody file</h2>
-        <details><summary>File limits &amp; tips</summary>
-          <p>Choose a clear solo MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part from a file up to 2 MiB. Up to 4 minutes and 1,000 notes per study.</p>
-        </details>
+      <details class="content-panel import-start" id="change-file" open>
+        <summary>Choose a melody</summary>
         <div class="form-actions">
           <button type="button" class="button primary" id="choose-audio">Choose audio</button>
           <button type="button" class="button" id="choose-midi">Choose MIDI</button>
           <button type="button" class="button" id="sample-audio">Try a sample</button>
-          <button type="button" class="button" id="cancel-analysis" hidden>Cancel analysis</button>
           <input type="file" id="audio-file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" hidden>
           <input type="file" id="midi-file" accept="audio/midi,audio/x-midi,.mid,.midi" hidden>
         </div>
+        <details><summary>File limits &amp; tips</summary>
+          <p>Choose a clear solo MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part from a file up to 2 MiB. Up to 4 minutes and 1,000 notes per study.</p>
+        </details>
         <div class="import-options" id="midi-parts" hidden>
           <label>Melody part <select id="midi-part"></select></label>
           <button class="button" type="button" id="load-midi-part">Load part</button>
         </div>
-        <progress id="audio-progress" value="0" max="1" aria-label="Audio analysis progress" hidden></progress>
-        <p class="message" id="analysis-status" role="status"></p>
-        <div id="audio-source" hidden><label for="source-player">Original recording</label><audio id="source-player" controls preload="metadata"></audio></div>
-      </section>
+      </details>
+      <button type="button" class="button" id="cancel-analysis" hidden>Cancel analysis</button>
+      <progress id="audio-progress" value="0" max="1" aria-label="Audio analysis progress" hidden></progress>
+      <p class="message" id="analysis-status" role="status"></p>
       <section class="content-panel import-editor" id="import-editor" aria-labelledby="review-audio-title" hidden>
         <div class="import-head">
-          <div><h2 id="review-audio-title">Review notes</h2><p>Adjust a pitch or time before saving. Tap a pitch to hear it.</p></div>
-          <button class="button primary" type="button" id="save-study">Save to songbook</button>
+          <h2 id="review-audio-title" tabindex="-1">F♯ tab</h2>
+          <span id="preview-count" role="status"></span>
         </div>
-        <div class="form-actions">
-          <span class="message" id="draft-status" role="status"></span>
-          <button type="button" class="button" id="link-audio" hidden>Relink recording</button>
-          <input type="file" id="link-file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" hidden>
-          <button type="button" class="text-button" id="discard-draft" hidden>Discard draft</button>
-        </div>
+        <div id="tab-preview" role="group" aria-label="Choose a note to edit"></div>
+        <div class="preview-key"><span>↑ Blow &nbsp; ↓ Draw</span><span>Tap a note to edit</span></div>
+        <p class="message" id="fit-outcome"></p>
+        <div id="audio-source" hidden><label for="source-player">Original recording</label><audio id="source-player" controls preload="metadata"></audio></div>
         <div class="import-options">
           <label class="import-title">Study title <input id="study-name" maxlength="80" autocomplete="off"></label>
+          <button class="button primary" type="button" id="save-study">Save to songbook</button>
+        </div>
+        <p class="message" id="save-study-status" role="status"></p>
+        <details id="fit-options">
+        <summary>Transpose &amp; bends<span id="fit-settings"></span></summary>
+        <div class="import-options">
           <label>Transpose <select id="shift"></select></label>
           <button type="button" class="button" id="best-fit">Best fit</button>
         </div>
@@ -230,24 +233,61 @@ const HarpAudioWorkshop = (() => {
           <label class="check-line"><input id="include-bends" type="checkbox"> Include standard bends</label>
           <label class="check-line"><input id="keep-rests" type="checkbox"> Keep unavailable notes as rests</label>
         </div>
+        <div class="fit-summary" id="fit-summary" aria-live="polite"></div>
+        </details>
+        <details id="edit-notes">
+        <summary>Edit pitches &amp; timing<span id="pitch-checks"></span></summary>
         <div class="import-head fit-row">
-          <div class="fit-summary" id="fit-summary" aria-live="polite"></div>
+          <p>Tap a pitch to hear it.</p>
           <button type="button" class="button" id="add-note">Add note</button>
         </div>
-        <p class="message" id="fit-outcome"></p>
-        <p class="message" id="save-study-status" role="status"></p>
         <p class="message" id="source-note-position" hidden></p>
         <div class="audio-list" tabindex="0" aria-label="Melody notes" id="audio-note-list">
           <table><thead><tr><th scope="col">Pitch</th><th scope="col">Start (s)</th><th scope="col">End (s)</th><th scope="col">F♯ tab</th><th scope="col"><span class="sr-only">Remove</span></th></tr></thead>
           <tbody id="audio-notes"></tbody></table>
         </div>
-        <p class="message">Saved songs contain pitches and timing. Your audio stays on this device.</p>
+        </details>
+        <div class="form-actions">
+          <span class="message" id="draft-status" role="status"></span>
+          <button type="button" class="button" id="link-audio" hidden>Relink recording</button>
+          <input type="file" id="link-file" accept="audio/mpeg,audio/wav,audio/x-wav,.mp3,.wav" hidden>
+          <button type="button" class="text-button" id="discard-draft" hidden>Discard draft</button>
+        </div>
+        <p class="message">Only notes and timing are saved. Audio stays on this device.</p>
       </section>`;
     const el = (id) => container.querySelector("#" + id);
     const player = el("source-player");
     const source = el("audio-source");
     const sourcePosition = el("source-note-position");
     const noteRows = el("audio-notes");
+    const preview = el("tab-preview");
+    const changeFile = el("change-file");
+    function selectTile(tile) {
+      preview.querySelector('[tabindex="0"]')?.setAttribute("tabindex", "-1");
+      tile.tabIndex = 0;
+    }
+    preview.addEventListener("keydown", event => {
+      const tile = event.target.closest("[data-tab-index]");
+      if (!tile) return;
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const next = event.key === "ArrowRight" ? tile.nextElementSibling
+        : event.key === "ArrowLeft" ? tile.previousElementSibling
+        : event.key === "Home" ? preview.firstElementChild
+        : event.key === "End" ? preview.lastElementChild : null;
+      if (!next) return;
+      event.preventDefault();
+      selectTile(next);
+      next.focus();
+    });
+    preview.addEventListener("click", event => {
+      const tile = event.target.closest("[data-tab-index]");
+      if (!tile) return;
+      selectTile(tile);
+      el("edit-notes").open = true;
+      const row = noteRows.children[tile.dataset.tabIndex];
+      row.querySelector('[data-edit="preview"]').focus({ preventScroll: true });
+      row.scrollIntoView({ block: "center", inline: "nearest" });
+    });
     const status = (message) => { el("analysis-status").textContent = message; };
     const feedback = (message) => { el("save-study-status").textContent = message; };
     function draftStatus(message) {
@@ -330,6 +370,17 @@ const HarpAudioWorkshop = (() => {
         currentSourceRow?.removeAttribute("aria-current");
         row?.setAttribute("aria-current", "true");
         currentSourceRow = row;
+        preview.querySelector("[aria-current]")?.removeAttribute("aria-current");
+        const tile = preview.children[index];
+        if (tile) {
+          tile.setAttribute("aria-current", "true");
+          if (!player.paused && !preview.matches(":focus-within")) {
+            const left = tile.offsetLeft - preview.scrollLeft;
+            if (left < 0 || left + tile.offsetWidth > preview.clientWidth) {
+              preview.scrollLeft = tile.offsetLeft - (preview.clientWidth - tile.offsetWidth) / 2;
+            }
+          }
+        }
       }
 
       sourcePosition.hidden = !sourceUrl;
@@ -377,11 +428,18 @@ const HarpAudioWorkshop = (() => {
     });
 
     function drawNotes() {
+      preview.replaceChildren(...draft.notes.map((_, i) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.tabIndex = i;
+        button.tabIndex = i === 0 ? 0 : -1;
+        return button;
+      }));
       const seconds = value => Number.isFinite(value) ? value.toFixed(3) : "";
       noteRows.innerHTML = draft.notes.map((note, index) => {
         const num = index + 1;
         return `<tr data-row="${index}">
-          <td><div class="pitch-controls">
+          <td><span class="edit-index">${num}</span><div class="pitch-controls">
             <button type="button" data-edit="down" aria-label="Lower note ${num} by one semitone">−</button>
             <button type="button" data-edit="preview"></button>
             <button type="button" data-edit="up" aria-label="Raise note ${num} by one semitone">+</button>
@@ -402,10 +460,17 @@ const HarpAudioWorkshop = (() => {
       const counts = fits(draft.notes, draft.shift);
       const playable = counts.straight + (draft.includeBends ? counts.bends : 0);
       const blocked = draft.notes.length - playable;
+      const checks = draft.notes.filter(note => note.confidence < 0.9).length;
+      el("pitch-checks").textContent = checks ? ` · Check ${checks} ${checks === 1 ? "pitch" : "pitches"}` : "";
+      el("preview-count").textContent = `${playable} of ${draft.notes.length} playable`;
+      el("fit-settings").textContent = [
+        draft.shift && (draft.shift > 0 ? "+" : "") + draft.shift,
+        draft.includeBends && "bends on", draft.keepRests && "rests on"
+      ].filter(Boolean).map(setting => " · " + setting).join("");
       el("fit-summary").innerHTML = `<span><b>${playable}</b> playable now</span>
         <span><b>${counts.straight}</b> straight</span><span><b>${counts.bends}</b> need bends</span>
         <span><b>${counts.unavailable}</b> outside this tab map</span>`;
-      el("fit-outcome").textContent = !draft.notes.length || !blocked ? ""
+      el("fit-outcome").textContent = !draft.notes.length ? "Add a note to start." : !blocked ? ""
         : !playable ? "Try Best fit or edit the pitches. A study needs at least one playable note."
         : draft.keepRests ? `${blocked} ${blocked === 1 ? "note becomes a rest" : "notes become rests"} when you save.`
         : `${blocked} ${blocked === 1 ? "note needs a change" : "notes need changes"} before you can save.`;
@@ -417,22 +482,39 @@ const HarpAudioWorkshop = (() => {
         pitchButton.setAttribute("aria-label", `Hear note ${i + 1}, ${noteName(note.midi)}`);
         row.querySelector(".pitch-warning").textContent = note.confidence < 0.9 ? "Check pitch" : "";
         const mapped = row.querySelector(".mapped-note");
-        const direction = match?.breath === "blow" ? "↑" : "↓";
+        const tab = match ? `${match.hole}${match.breath === "blow" ? "↑" : "↓"}${"′".repeat(match.bend || 0)}` : "";
         mapped.className = "mapped-note" + (match ? " " + match.breath : "");
         mapped.textContent = !match ? "Unavailable"
-          : `${match.hole}${direction}${"′".repeat(match.bend || 0)} · ${noteName(note.midi + draft.shift)}`;
+          : `${tab} · ${noteName(note.midi + draft.shift)}`;
         mapped.title = match?.bend ? `Bend ${match.bend} semitone${match.bend === 1 ? "" : "s"}` : "";
         const needsBend = match?.bend && !draft.includeBends;
+        const tile = preview.children[i];
+        const state = match && !needsBend ? "playable" : draft.keepRests && playable ? "rest" : "blocked";
+        tile.dataset.state = state;
+        tile.dataset.breath = state === "playable" ? match.breath : "";
+        const warning = note.confidence < 0.9 ? "?" : "";
+        tile.textContent = (state === "playable" ? tab : state === "rest" ? "Rest" : "×") + warning;
+        const cue = state === "playable" ? `Hole ${match.hole} ${match.breath} ${mapped.title}`
+          : state === "rest" ? "Rest on save" : needsBend ? "Needs a bend" : "Unavailable";
+        tile.setAttribute("aria-label", `Edit note ${i + 1}, ${cue}, ${noteName(note.midi)}${warning ? ", check pitch" : ""}`);
+        tile.title = tile.getAttribute("aria-label");
         row.querySelector(".fit-note-outcome").textContent = !match || needsBend
           ? draft.keepRests && playable ? "Rest on save" : needsBend ? "Bends off" : ""
           : "";
       });
       const empty = draft.notes.length === 0;
       el("save-study").disabled = empty || !playable || (blocked > 0 && !draft.keepRests);
+      if (empty) el("edit-notes").open = true;
+      else if (el("save-study").disabled) el("fit-options").open = true;
       el("best-fit").disabled = empty;
     }
 
-    function showEditor() {
+    function showEditor(newFile = false) {
+      changeFile.open = false;
+      changeFile.querySelector("summary").textContent = el("midi-parts").hidden ? "Change file" : "Change file or MIDI part";
+      el("fit-options").open = false;
+      el("edit-notes").open = false;
+      preview.scrollLeft = 0;
       el("study-name").value = draft.title;
       el("shift").value = String(draft.shift);
       el("include-bends").checked = draft.includeBends;
@@ -440,6 +522,7 @@ const HarpAudioWorkshop = (() => {
       el("import-editor").hidden = false;
       feedback("");
       drawNotes();
+      if (newFile) queueMicrotask(() => el("review-audio-title")?.focus({ preventScroll: true }));
     }
 
     function setBusy(busy) {
@@ -503,8 +586,8 @@ const HarpAudioWorkshop = (() => {
         midiFile = null;
         el("midi-parts").hidden = true;
         draft = replacement;
-        status(`${draft.notes.length} ${draft.notes.length === 1 ? "note" : "notes"} detected. Review the pitches before saving.`);
-        showEditor();
+        status("");
+        showEditor(true);
         remember();
       } catch (error) {
         if (running !== request) return;
@@ -531,8 +614,8 @@ const HarpAudioWorkshop = (() => {
       const replacement = newDraft(midiFile.name, duration, notes, "MIDI study");
       draft = { ...replacement, title: midiFile.title || replacement.title, source: "midi",
         bpm: midiFile.bpm, beatsPerBar: midiFile.beatsPerBar };
-      status(`${notes.length} MIDI ${notes.length === 1 ? "note" : "notes"} loaded. ${simplified ? "Overlaps or very short notes were simplified." : "Review the pitches before saving."}`);
-      showEditor();
+      status(simplified ? "Overlaps or very short notes were simplified." : "");
+      showEditor(true);
       remember();
     }
 
@@ -555,7 +638,10 @@ const HarpAudioWorkshop = (() => {
         el("midi-part").replaceChildren(...parsed.parts.map((part, i) => new Option(part.label, String(i))));
         el("midi-parts").hidden = parsed.parts.length === 1;
         if (parsed.parts.length === 1) loadMidiPart();
-        else status("Choose one pitched part, then tap Load part.");
+        else {
+          changeFile.open = true;
+          status("Choose one pitched part, then tap Load part.");
+        }
       } catch (error) {
         if (running === request) status(error.message || "Could not read this MIDI file.");
       } finally {
@@ -637,7 +723,10 @@ const HarpAudioWorkshop = (() => {
         el("study-name").focus();
       } else {
         noteRows.replaceChildren();
+        preview.replaceChildren();
         el("import-editor").hidden = true;
+        changeFile.open = true;
+        changeFile.querySelector("summary").textContent = "Choose a melody";
         el("choose-audio").focus();
       }
     });
@@ -723,6 +812,7 @@ const HarpAudioWorkshop = (() => {
         if (onSave(validateClip(draft))) forget();
         else feedback("Saved for this tab. Export a backup from the practice log before closing.");
       } catch (error) {
+        el("edit-notes").open = true;
         feedback(error.message);
       }
     });
