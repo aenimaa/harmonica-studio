@@ -60,7 +60,14 @@ Open the [GitHub Pages app](https://aenimaa.github.io/harmonica-studio/) on your
 
 **Updating the app.** Choose **Check for updates** in [Install & offline](https://aenimaa.github.io/harmonica-studio/#offline). If an update stops, keep practicing on the saved version and choose **Retry update** when you reconnect. Once the update is saved, close all Harmonica Studio tabs and windows, then reopen the app.
 
-**Try a listening exercise.** In the *Hot Cross Buns* lesson, choose **Recall the opening → Match by ear**. Listen to three notes, tap the hole and breath for each, then check and reveal. Replay keeps your choices. When a separate opening review is due, try the tab from memory at your saved tempo and log your first attempt.
+## Call and response
+
+In any of the [first four lessons](https://aenimaa.github.io/harmonica-studio/#lesson/first-sound), open **Practice tools → Call & response**. Choose **Play call**. Listen once, then answer on the silent beats. The three rounds build from a breath switch to the opening of *Hot Cross Buns*.
+
+- **On the harp** — play along with the pulse, then choose **Reveal tab** to compare. The app uses no microphone.
+- **On screen** — tap each hole and breath, then **Check**. Replay keeps your choices. Scores cover note order and breath only. They leave lesson progress unchanged.
+
+For just the opening, choose **Recall the opening → Match by ear** in the *Hot Cross Buns* lesson.
 
 On a computer, open a local copy of `index.html` in Chrome or Edge. Use the header to choose **System**, **Light** or **Dark**. Progress belongs to the current browser and address, so export a backup before moving between a local copy and Pages.
 

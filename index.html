@@ -91,8 +91,10 @@
       <button class="button" type="button" data-guide="try" id="phrase-guide-reveal" hidden>Reveal the tab</button>
       <div id="ear-guide" hidden>
         <div id="ear-opening"></div>
+        <button class="button" type="button" data-guide="echo" id="ear-echo">Call &amp; response</button>
         <button class="button" type="button" data-guide="try" id="ear-back">Back to the opening</button>
       </div>
+      <div id="echo-drill" hidden></div>
     </section>
     <section class="bench" id="practice-bench" aria-label="Interactive harmonica">
       <div class="bench-header">
@@ -138,6 +140,7 @@
           <option value="sound">Sound and visual · 4 beats</option>
         </select></label>
           <button type="button" class="button" id="range-start">Loop a range</button>
+          <button type="button" class="button" id="echo-start" data-guide="echo" hidden>Call &amp; response</button>
           <button type="button" class="button" id="range-clear" hidden>Full phrase</button>
         </div>
         <div class="practice-tools-row" id="tempo-setup">

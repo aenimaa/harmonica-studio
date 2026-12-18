@@ -328,6 +328,13 @@ function renderPractice(entry, isSong, openingReview = false, performing = false
     HarpOnboarding.record("player");
   });
   $("count-in").value = engine.state.countInMode;
+  if (!isSong && firstSongPath.some(item => item.id === entry.id)) {
+    $("echo-start").hidden = false;
+    $("echo-start").onclick = () => {
+      $("practice-tools").open = false;
+      choosePhraseGuide($("echo-start"));
+    };
+  }
   $("count-in").addEventListener("change", (event) => engine.setCountIn(event.target.value));
   $("phrase-guide").addEventListener("click", (event) => {
     const button = event.target.closest("[data-guide]");
@@ -437,7 +444,8 @@ function renderPhraseGuide(mode = "") {
   const opening = view.entry.id === recallLessonId && view.step === 0;
   const recalled = mode === "memory";
   const matching = mode === "ear";
-  const withoutTab = recalled || matching;
+  const echoing = mode === "echo";
+  const withoutTab = recalled || matching || echoing;
   view.guideMode = mode;
   closeEarDrill?.();
   closeEarDrill = null;
@@ -456,10 +464,11 @@ function renderPhraseGuide(mode = "") {
   $("phrase-guide-reveal").hidden = !recalled;
   if (view.reviewable) HarpSongRecall.show(recalled);
   $("ear-guide").hidden = !matching;
-  $("phrase-guide-title").textContent = matching ? "Match by ear" : recalled ? "Your turn" : "Practice modes";
+  $("echo-drill").hidden = !echoing;
+  $("phrase-guide-title").textContent = echoing ? "Call & response" : matching ? "Match by ear" : recalled ? "Your turn" : "Practice modes";
   $("phrase-guide-title").classList.toggle("sr-only", !withoutTab);
   $("phrase-guide-tip").classList.toggle("sr-only", !withoutTab && !view.study);
-  $("phrase-guide-tip").hidden = matching || (view.isSong && recalled);
+  $("phrase-guide-tip").hidden = echoing || matching || (view.isSong && recalled);
   const prompts = {
     hear: "Listen and watch the highlighted holes.",
     try: "Follow the highlights on your harp. The sound is off for this pass.",
@@ -471,7 +480,12 @@ function renderPhraseGuide(mode = "") {
     button.hidden = button.dataset.guide === "ear" && !opening;
     button.setAttribute("aria-pressed", String(button.dataset.guide === mode));
   });
-  if (matching) {
+  if (echoing) {
+    closeEarDrill = HarpEarDrill.echo($("echo-drill"), engine.state.bpm, () => {
+      renderPhraseGuide();
+      $("play").focus();
+    });
+  } else if (matching) {
     const notes = view.entry.steps[0].phrases[0].events.slice(0, 3);
     closeEarDrill = HarpEarDrill.render($("ear-opening"), notes, engine.state.bpm);
   }
@@ -483,7 +497,7 @@ function choosePhraseGuide(button) {
   if (view.isSong && mode === "memory" && view.range) applyRange(null);
   if (view.isSong && (reveal || mode === "memory")) HarpSongRecall.fade(false);
   cancelListening?.();
-  if (mode === "ear" && view.range) applyRange(null);
+  if ((mode === "ear" || mode === "echo") && view.range) applyRange(null);
   view.rangeDraft = null;
   renderRangeControls();
   cancelTempoSteps();
@@ -1149,6 +1163,10 @@ function renderProgress() {
 
 window.addEventListener("hashchange", () => setRoute(true));
 document.addEventListener("keydown", (event) => {
+  if (view?.guideMode === "echo") {
+    if (event.key === "Escape") $("echo-drill").querySelector("[data-echo-back]").click();
+    return;
+  }
   if (event.key === "Escape" && main.classList.contains("player-only")) {
     $("focus-exit").click();
     return;

@@ -82,3 +82,41 @@
 .ear-slots [data-match="no"] { outline: 2px solid var(--red); outline-offset: 1px; }
 #ear-back { margin-top: 12px; }
 @media (max-width: 440px) { .ear-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+#ear-echo { margin-top: 12px; }
+.focus-session.no-tab:has(#echo-drill:not([hidden])) :is(.steps, .lesson-links, .opening-card) { display:none; }
+.focus-session.no-tab .phrase-guide:has(#echo-drill:not([hidden])) { padding: 5px 0; }
+#echo-drill { max-width: 410px; margin: auto; }
+.echo-heading { color: var(--muted); font: 12px var(--mono); margin-top: 5px; }
+#echo-drill [data-echo-status] { margin: 10px 0; font-size: 15px; }
+#echo-drill:is([data-phase="listen"],[data-phase="answer"]) [data-echo-status] { font-weight: 700; color: var(--blue); }
+#echo-drill [data-echo-beats] { display: flex; gap: 5px; margin: 10px auto; max-width: 245px; }
+#echo-drill [data-echo-beats] i { height: 6px; flex: 1; background: var(--line); border-radius: 4px; }
+#echo-drill [data-echo-beats] .pulse { background: var(--blue); }
+#echo-drill [data-echo-play] { width: min(100%, 245px); }
+#echo-drill .ear-slots { margin: 12px auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 9px; }
+#echo-drill .ear-slots li { min-height: 46px; }
+#echo-drill .ear-slots .pulse { outline: 3px solid var(--blue); outline-offset: 1px; }
+#echo-drill[data-phase="answer"] .ear-slots .pulse { box-shadow: inset 0 -7px var(--amber); }
+#echo-drill .ear-choices { grid-template-columns: repeat(4, minmax(0,1fr)); }
+#echo-drill .ear-choices button { flex-direction: column; gap: 2px; min-height: 56px; font-size: 12px; }
+#echo-drill .ear-choices strong { font-size: 17px; }
+#echo-drill .form-actions { justify-content:center; align-items:center; gap: 10px; }
+#echo-drill [data-echo-back] { margin-top: 9px; min-height: 36px; }
+#echo-drill[data-phase="revealed"] [data-echo-beats] { display: none; }
+#echo-drill [data-echo-solution] li:has(small) { flex-direction: column; gap: 0; }
+#echo-drill [data-echo-solution] small { font: 12px var(--sans); }
+
+/* Keep the pulse and the response controls together on a short landscape screen. */
+@media (min-width: 600px) and (max-height: 500px) {
+  body:has(#echo-drill:not([hidden])) .masthead { position: static; }
+  #echo-drill { display: grid; max-width: 680px; grid-template-columns: 1fr 1fr; gap: 6px 18px; align-items: center; }
+  #echo-drill > :is(.echo-heading,[data-echo-status],[data-echo-beats],[data-echo-play]) { grid-column: 1; margin: auto; }
+  #echo-drill [data-echo-beats] { width: 100%; }
+  #echo-drill [data-echo-slots] { grid-area: 1 / 2 / 3 / 3; width: 100%; margin: 0 auto; }
+  #echo-drill [data-echo-choices] { grid-area: 3 / 2 / 5 / 3; }
+  #echo-drill [data-echo-actions] { grid-area: 5 / 2; margin-top: 0; }
+  #echo-drill [data-echo-back] { grid-area: 5 / 1; margin-top: 0; }
+  #echo-drill[data-phase="revealed"] [data-echo-slots] { grid-area: 2 / 1 / 5 / 2; }
+  #echo-drill[data-phase="revealed"] [data-echo-result] { grid-area: 1 / 2 / 6 / 3; }
+}
