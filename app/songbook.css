@@ -48,8 +48,17 @@
 .song-card .open-song .intro-tab { margin: 0; gap: 3px; }
 .song-card [data-study] { margin-right: 10px; }
 .songbook-listening { margin-top: 12px; }
-.song-actions { display: flex; align-items: center; gap: 12px; }
+.song-actions { display: flex; align-items: center; flex-wrap:wrap; gap: 12px; }
+@media(max-width:540px){
+  .simple-head:has(.song-actions){flex-wrap:wrap}
+  .song-actions{width:100%}
+  .song-actions a:first-child{margin-right:auto}
+}
 .song-actions .text-button { font-weight: 650; }
+@media (max-width: 470px) {
+  .song-actions .song-favorites span { display: none; }
+  .simple-head:has(.song-actions) h1 { font-size: clamp(23px, 7vw, 29px); }
+}
 .set-page, .set-break { max-width: 650px; margin: 0 auto; }
 .set-back { display: inline-block; font-size: 13px; margin-bottom: 12px; }
 .set-caption { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
@@ -78,7 +87,7 @@
   .set-actions { grid-column: 1 / -1; }
   .song-actions { gap: 8px; }
   .song-actions .button { padding-inline: 9px; }
-  .simple-head:has(.song-actions) h1 { font-size: 29px; }
+  .simple-head:has(.song-actions) h1 { font-size: clamp(23px, 7vw, 29px); }
 }
 
 .songbook-status:empty {

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'">
+<title>Melodies · F♯</title>
+<style>
+:root{color-scheme:light dark;--paper:#f8f6f0;--card:white;--ink:#172944;--quiet:#505d74;--line:#d5d9de;--blue:#2456bc;--gold:#ffbc49;--sea:#126656}
+@media(prefers-color-scheme:dark){:root{--paper:#0e1725;--card:#1b283c;--ink:#edf2fe;--quiet:#b4c3dd;--line:#374760;--sea:#8de5ce}}
+*{box-sizing:border-box}body{max-width:930px;margin:auto;padding:20px;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+header,nav,section,.line,.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.legend{justify-content:space-between}a{color:inherit;text-underline-offset:4px}small,p{color:var(--quiet);margin:0}h1{font:500 clamp(31px,5vw,48px)/1.08 Georgia;margin:26px 0 6px;letter-spacing:-.04em}
+button,select{background:var(--card);border:1px solid var(--line);border-radius:11px;color:inherit;font:600 15px system-ui;min-height:44px;padding:8px 13px;cursor:pointer;max-width:100%}button:focus-visible,select:focus-visible{outline:3px solid var(--gold)}
+#songs{max-width:min(100%,440px);min-width:0}section{margin:18px 0 12px}#play{background:var(--blue);color:white;min-width:98px}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}nav button{padding:7px 12px;min-height:36px}
+.sticky{background:var(--paper);position:sticky;top:0;padding:4px 0 12px;z-index:1;border-bottom:1px solid var(--line)}
+.legend{font-size:14px;color:var(--quiet);margin:14px 0 6px}.legend strong{color:var(--sea)}
+article{background:var(--card);padding:16px;margin:12px 0;border-radius:16px;border:1px solid var(--line);scroll-margin-top:220px}
+.line{gap:7px;margin-top:8px}.tile{flex:1 0 54px;font-size:23px;padding:7px 4px;position:relative;min-width:48px;color:var(--sea);overflow:hidden}
+.tile small{font-size:12px;color:inherit;display:block;font-weight:500;margin:2px 0 5px}
+.blow{background:var(--blue);color:white}.rest{color:var(--quiet);border-style:dashed}
+.hold{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 2px;width:100%;margin:0 auto 2px}
+.hold i{height:4px;flex:none;border-radius:1px;background:currentColor;opacity:.85}
+.tile{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.tile.current{color:#142646;background:var(--gold);border-color:#915b13;transform:translateY(-3px)}
+article.playing{border-color:var(--gold)}footer{margin:22px 0;font-size:14px;color:var(--quiet)}#state{min-height:1.4em;font-weight:600}
+@media(max-width:600px){body{padding:13px}article{padding:10px}.tile{flex:1 0 17%;font-size:20px}button,select{font-size:14px;padding:7px}section{margin:10px 0}#play{min-width:78px}.line{gap:5px}#songs{width:100%}nav{gap:5px}nav button{padding:6px 9px}}
+[hidden]{display:none!important}#unlock{max-width:400px;margin:9vh auto 0;background:var(--card);border-radius:20px;padding:24px;border:1px solid var(--line)}
+#unlock h1{margin-top:0;font-size:37px}#unlock input,#download{display:block;width:100%;margin:12px 0;padding:14px;border:1px solid var(--line);border-radius:10px;font:inherit;min-width:0}
+#download{background:var(--blue);color:white;font-weight:650}#notice{color:var(--sea);text-align:center;margin:14px auto}#forget{margin-top:18px}#unlock label{display:block;margin-top:20px;font-weight:600}
+</style>  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/harp-180.png">
+</head>
+<body><a href="index.html#songs">← Songs</a>
+<form hidden id="unlock"><h1>My melodies</h1><p>Unlock once to play offline on this device.</p>
+<label for="password">Melody password</label><input id="password" type="password" required autocomplete="off" autocapitalize="off" spellcheck="false">
+<button id="download" type="submit">Unlock melodies</button>
+<small>Anyone using this browser profile can play saved songs.</small></form>
+<p id="notice" role="status"></p><div id="book" hidden><header><select id="songs" aria-label="Select melody"></select></header>
+<h1></h1><p id="subtitle"></p>
+<div class="sticky"><section><button id="play">▶ Play</button><button id="reset">Restart</button><button id="loop" aria-pressed="false">Loop</button>
+<select aria-label="Speed" id="speed"><option value=".5">50%</option><option value=".7">70%</option><option value=".85">85%</option><option value="1" selected>100%</option></select>
+<span id="state"></span></section><nav aria-label="Phrase"></nav></div>
+<div class="legend"><span>↑ Blow &nbsp; <strong>↓ Draw</strong> &nbsp; · Rest</span><span>1 dash = 1 second · short dash = fraction</span></div>
+<main></main><p id="hint"></p><footer></footer>
+<button id="forget">Remove from this device</button></div><script src="app/playback.js"></script><script src="app/melody-vault.js"></script><script>
+"use strict";
+HarpVault.start(songs=>{
+const $=q=>document.querySelector(q),el=(tag,text)=>{const a=document.createElement(tag);a.textContent=text;return a};
+let song,events=[],tiles=[],selected=-1,previous;
+const player=new HarmonicaPlayback({onChange:s=>{
+ $("#play").textContent=s.playing?"Ⅱ Pause":s.finished?"↻ Replay":"▶ Play";
+ const item=tiles[s.index];
+ if(!item)return;
+ if(previous!==item||!s.playing){
+   previous?.classList.remove("current");previous?.closest("article").classList.remove("playing");
+   previous=item;
+ }
+ const current=events[s.index];
+ $("#state").textContent=s.finished?"Done":s.playing||s.index?current.tab+"  "+current.breath:Math.round(s.bpm)+" bpm";
+ if(s.playing){
+  item.classList.add("current");item.closest("article").classList.add("playing");
+  const rect=item.getBoundingClientRect();
+  if(rect.bottom>innerHeight-12||rect.top<$(".sticky").getBoundingClientRect().bottom)item.scrollIntoView({block:"center"});
+ }
+}});
+function setSpeed(){
+ player.setTempo(song.bpm*Number($("#speed").value));
+ tiles.forEach((button,index)=>{
+   const note=events[index],seconds=note.beats*60/player.state.bpm;
+   const bar=el("span","");bar.className="hold";bar.setAttribute("aria-hidden","true");
+   for(let left=seconds;left>1e-8;left--){
+     const dash=el("i","");
+     dash.style.width=Math.max(1,Math.min(1,left)*16)+"px";
+     bar.append(dash);
+   }
+   button.querySelector(".hold")?.remove();button.append(bar);
+   button.title=Number(seconds.toFixed(2))+" s";
+   button.setAttribute("aria-label",note.tab+" "+note.breath+" "+note.name+", "+button.title);
+ });
+}
+function choose(i){
+ player.stop();selected=i;events=[];tiles=[];$("main").replaceChildren();
+ for(const [k,line] of song.lines.entries()){
+  if(i>=0&&i!==k)continue;
+  const card=el("article",""),label=el("small","Phrase "+(k+1)),row=el("div","");
+  row.className="line";card.append(label,row);$("main").append(card);
+  for(const event of line){
+   const index=events.length,button=el("button",event.tab);
+   button.className="tile "+event.breath;
+   button.append(el("small",event.name));
+   button.onclick=()=>{player.pause();player.seek(index);if(event.midi!==null)player.preview(event.midi);};
+   row.append(button);events.push(event);tiles.push(button);
+  }
+ }
+ for(const [k,b] of [...$("nav").children].entries())b.setAttribute("aria-pressed",k-1===i);
+ player.load(events);setSpeed();
+}
+function load(){
+ song=songs.find(s=>s.id===location.hash.slice(1))||songs[0];
+ $("#songs").value=song.id;$("h1").textContent=song.title;
+ $("#subtitle").textContent=song.artist+" · "+song.section+" · F♯ · No bends"+
+   (song.low?" · Holes "+song.low+"–"+song.high+" · "+song.level:"");
+ $("#hint").textContent=song.hint;
+ $("footer").textContent=song.credit+" · Arranged for solo practice. The recording may be in another key.";
+ $("nav").replaceChildren();
+ for(let i=-1;i<song.lines.length;i++){
+  const b=el("button",i<0?"All lines":String(i+1));
+  b.onclick=()=>choose(i);$("nav").append(b);
+ }
+ choose(-1);window.scrollTo(0,0);
+}
+for(const saved of [true,false]){
+ const group=el("optgroup","");group.label=saved?"My melodies":"Suggestions";
+ const list=songs.filter(s=>!!s.saved===saved).sort((a,b)=>a.title.localeCompare(b.title));
+ for(const s of list)group.append(new Option(s.title+" — "+s.artist,s.id));
+ if(list.length)$("#songs").append(group);
+}
+$("#songs").onchange=e=>location.hash=e.target.value;
+$("#play").onclick=async()=>{if(player.state.playing)player.pause();else if(!await player.play({requireAudio:true}))$("#state").textContent="Enable audio"};
+$("#loop").onclick=()=>{player.setLoop(!player.state.loop);$("#loop").setAttribute("aria-pressed",player.state.loop)};
+$("#speed").onchange=setSpeed;
+$("#reset").onclick=()=>{player.stop();$("main").scrollIntoView({block:"nearest"})};
+window.addEventListener("hashchange",load);window.addEventListener("pagehide",()=>player.stop());load();
+});
+</script></body></html>

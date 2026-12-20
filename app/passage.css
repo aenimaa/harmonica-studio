@@ -1,0 +1,55 @@
+.favorite-state { font-weight: 600; }
+.favorite-row-actions .favorite-open { min-height: 38px; font-size: 13px; }
+.passage-workshop { max-width: 760px; margin-inline: auto; overflow-wrap: anywhere; }
+.passage-workshop .page-intro { margin-bottom: 16px; }
+.passage-workshop [hidden] { display: none !important; }
+.passage-workshop :is(input:not([type=checkbox]),select,textarea) {
+  min-width: 0; max-width: 100%; min-height: 42px; box-sizing: border-box;
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 16px;
+  border: 1px solid var(--control-line); padding: 6px 9px; border-radius: 6px;
+}
+.passage-workshop label { min-width: 0; font-size: 13px; font-weight: 620; }
+.passage-workshop input[type=number] { width: 100%; }
+.passage-workshop .import-options label:not(.check-line) { flex: 1 1 110px; }
+.passage-workshop .import-options :is(input:not([type=checkbox]),select) { width: 100%; }
+.passage-workshop .import-options label:has(#passage-section,#passage-edition,#study-name) { flex-basis: 185px; }
+.passage-workshop .import-options label:has(#study-name) { max-width: none; }
+.passage-workshop #study-name { background: transparent; padding-left: 0; border: 0; font-size: 14px; }
+.passage-workshop .score-entry { display: grid; gap: 7px; grid-template-columns: minmax(0,1fr); margin-top: 16px; }
+.passage-workshop .score-entry textarea { resize: vertical; font-family: var(--mono); }
+.passage-workshop .score-entry p { margin: 12px 0 0; font-size: 14px; }
+.passage-workshop small { color: var(--muted); font-size: 13px; }
+#catalog-suggestions { background: var(--blue-wash); border-radius: 9px; padding: 12px; }
+#catalog-suggestions p { margin: 0 0 8px; }
+#passage-listen { margin-top: 14px; }
+#passage-bounds { margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+#passage-compare { margin-top: 14px; }
+#passage-compare summary span { color: var(--muted); font-weight: 500; font-size: 13px; }
+#passage-candidates { max-height: 250px; overflow-y: auto; margin-block: 8px; }
+.passage-option { display: grid; width: 100%; padding: 10px 6px; gap: 3px; background: transparent; color: var(--ink);
+  text-align: left; font-size: 13px; border: 0; border-top: 1px solid var(--line); cursor: pointer; }
+.passage-option:hover { background: var(--blue-wash); }
+.candidate-holes { font: bold 15px var(--mono); color: var(--blue); }
+.passage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+#passage-fit { font-size: 15px; }
+#passage-best { font-size: 13px; }
+#passage-approval { border-top: 1px solid var(--line); padding-block: 10px; }
+#passage-approval details { margin-top: 12px; }
+#passage-reference, #passage-part { display: block; width: 100%; margin: 6px 0; }
+.passage-workshop #passage-bounds .import-options { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); }
+.passage-workshop #passage-compare .import-options { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.passage-workshop .preview-key { margin-bottom: 12px; }
+.passage-check { display: flex; align-items: center; gap: 9px; padding: 9px 0; }
+.passage-check input { flex: 0 0 auto; width: 19px; height: 19px; }
+.passage-workshop #tab-preview [data-sounding] { box-shadow: inset 0 -6px var(--amber), 0 0 0 2px var(--ink); }
+.passage-workshop .message:empty { display: none; }
+.passage-workshop #passage-error { color: var(--red); }
+.passage-workshop .audio-list input { min-width: 68px; max-width: 93px; }
+.song-card [data-delete-study] { margin-right: 10px; color: var(--red); }
+@media (max-width: 480px) {
+  .passage-workshop #passage-bounds .import-options { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .passage-workshop .import-options label:not(.check-line) { flex-basis: 42%; max-width: 100%; }
+  .passage-workshop .import-options label:has(#study-name) { flex-basis: 100%; }
+  .song-grid .song-card:has([data-delete-study]) { flex-wrap: wrap; justify-content: flex-end; padding-bottom: 8px; }
+  .song-card:has([data-delete-study]) .open-song { flex: 1 0 100%; }
+}

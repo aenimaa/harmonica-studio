@@ -150,6 +150,13 @@
   font: 12px/1.35 var(--sans);
 }
 
+.lesson-motion-drill { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); }
+.lesson-motion-controls { display: flex; flex-wrap: wrap; gap: 6px; }
+.lesson-motion-rows { display: grid; gap: 8px; margin-top: 8px; }
+.lesson-motion-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 8px; }
+.lesson-motion-row strong { color: var(--ink); font-size: 13px; }
+.lesson-motion-instruction { grid-column: 1 / -1; color: var(--ink); font: 12px/1.4 var(--sans); }
+
 .retry-cue-option { display: grid; gap: 4px; margin-block: 8px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .retry-cue-option select { width: 100%; }
 

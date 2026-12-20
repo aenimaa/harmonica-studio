@@ -56,7 +56,7 @@ const HarpAudioWorkshop = (() => {
   }
 
   function phraseFits(clip, index) {
-    const notes = clip.notes.slice(index * phraseSize, (index + 1) * phraseSize);
+    const notes = clip.passage ? clip.notes : clip.notes.slice(index * phraseSize, (index + 1) * phraseSize);
     const best = suggestShift(notes, clip.includeBends);
     return [...new Set([0, best, clip.shift])].map(shift => ({
       ...fitAt(notes, shift, clip.includeBends), total: notes.length,
@@ -70,14 +70,15 @@ const HarpAudioWorkshop = (() => {
 
   // An edit can be unfinished. Only validated songs can enter the songbook.
   function parseClip(clip, editing) {
-    const fromMidi = clip?.source === "midi";
-    const limits = fromMidi ? midiLimits : audioLimits;
+    const timed = clip?.source === "midi" || clip?.source === "passage";
+    if (clip?.source === "passage" && !clip.passage) throw Error("Missing passage details.");
+    const limits = timed ? midiLimits : audioLimits;
     if (!clip || typeof clip.id !== "string" || !/^clip-[a-f0-9-]{12,50}$/.test(clip.id)
       || typeof clip.title !== "string" || (!editing && !clip.title.trim()) || clip.title.length > 80
       || !Number.isFinite(clip.duration) || clip.duration <= 0 || clip.duration > limits.duration
       || !Number.isInteger(clip.shift) || Math.abs(clip.shift) > 24
       || typeof clip.includeBends !== "boolean" || typeof clip.keepRests !== "boolean"
-      || (fromMidi && (!Number.isInteger(clip.bpm) || clip.bpm < 20 || clip.bpm > 240 || ![2, 3, 4].includes(clip.beatsPerBar)))
+      || (timed && (!Number.isInteger(clip.bpm) || clip.bpm < 20 || clip.bpm > 240 || ![2, 3, 4].includes(clip.beatsPerBar)))
       || !Array.isArray(clip.notes) || (!editing && clip.notes.length === 0) || clip.notes.length > limits.notes) {
       throw new Error("Unrecognized audio study");
     }
@@ -104,15 +105,16 @@ const HarpAudioWorkshop = (() => {
     return {
       id: clip.id, title: editing ? clip.title : clip.title.trim(), duration: clip.duration, shift: clip.shift,
       includeBends: clip.includeBends, keepRests: clip.keepRests, notes,
-      ...(fromMidi ? { source: "midi", bpm: clip.bpm, beatsPerBar: clip.beatsPerBar } : {})
+      ...(timed ? { source: clip.source, bpm: clip.bpm, beatsPerBar: clip.beatsPerBar } : {}),
+      ...(clip.passage !== undefined && {passage:HarpPassage.validate(clip.passage, clip)})
     };
   }
 
   function toSong(clip) {
-    const fromMidi = clip.source === "midi";
-    const bpm = fromMidi ? clip.bpm : referenceTempo;
-    const gapThreshold = fromMidi ? 0.001 - 1e-9 : 0.045;
-    let time = fromMidi ? 0 : clip.notes[0].start;
+    const timed = clip.source === "midi" || clip.source === "passage";
+    const bpm = timed ? clip.bpm : referenceTempo;
+    const gapThreshold = clip.passage ? 1e-8 : timed ? 0.001 - 1e-9 : 0.045;
+    let time = timed ? 0 : clip.notes[0].start;
     const rows = clip.notes.map((note) => {
       const match = identify(note.midi + clip.shift);
       const events = [];
@@ -123,20 +125,26 @@ const HarpAudioWorkshop = (() => {
       time = note.end;
       return events;
     });
-    if (fromMidi && clip.duration - time >= gapThreshold) rows.at(-1).push({ midi: null, beats: (clip.duration - time) * bpm / 60 });
+    if (timed && clip.duration - time >= gapThreshold) rows.at(-1).push({ midi: null, beats: (clip.duration - time) * bpm / 60 });
     const phrases = [];
-    for (let i = 0; i < rows.length; i += phraseSize) {
-      phrases.push({ title: "Phrase " + (phrases.length + 1), events: rows.slice(i, i + phraseSize).flat() });
+    const size = clip.passage ? rows.length : phraseSize;
+    for (let i = 0; i < rows.length; i += size) {
+      phrases.push({ title: clip.passage ? "Passage" : "Phrase " + (phrases.length + 1), events: rows.slice(i, i + size).flat() });
     }
     const holes = phrases.flatMap((phrase) => phrase.events).filter((note) => note.hole).map((note) => note.hole);
     const low = Math.min(...holes);
     const high = Math.max(...holes);
     const shiftLabel = clip.shift === 0 ? "Source pitch" : `Transposed ${clip.shift > 0 ? "+" : ""}${clip.shift} semitones`;
     return {
-      id: clip.id, title: clip.title, origin: fromMidi ? "Local MIDI study" : "Local audio study", category: "Imported",
+      id: clip.id, title: clip.title, origin: timed ? "Local MIDI study" : "Local audio study", category: "Imported",
       range: low === high ? String(low) : `${low}–${high}`,
       description: shiftLabel + " · " + clip.notes.length + " reviewed notes",
-      bpm, phrases, refs: [], ...(fromMidi ? { beatsPerBar: clip.beatsPerBar } : {})
+      bpm, phrases, refs: [], ...(timed ? { beatsPerBar: clip.beatsPerBar } : {}),
+      ...(clip.passage && {origin:"Favorite passage", isPassage:true, bpm:clip.passage.practiceBpm,
+        description:[clip.passage.section,clip.passage.line,clip.passage.edition,
+          clip.passage.start.toFixed(2) + "–" + clip.passage.end.toFixed(2) + " s",shiftLabel,
+          clip.passage.acceptedEdits ? "Edited pitches" : "",
+          clip.passage.missing ? "Adapted · " + clip.passage.missing + " as rests" : ""].filter(Boolean).join(" · ")})
     };
   }
 
@@ -176,9 +184,9 @@ const HarpAudioWorkshop = (() => {
 
   const memoryDrafts = new Map();
 
-  function render(container, { clip, onSave, onPreview }) {
-    const key = "harmonica-draft-v1:" + (clip?.id || "new");
-    const original = () => clip ? validateClip(clip) : null;
+  function render(container, { clip, onSave, onPreview, favorite }) {
+    const key = "harmonica-draft-v1:" + (clip?.id || (favorite ? "favorite-" + favorite.key : "new"));
+    const original = () => clip?.passage ? HarpPassage.reopen(validateClip(clip)) : clip ? validateClip(clip) : null;
     let draft = original();
     let sourceBytes = 0;
     let sample = false;
@@ -270,10 +278,11 @@ const HarpAudioWorkshop = (() => {
       const tile = event.target.closest("[data-tab-index]");
       if (!tile) return;
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const next = event.key === "ArrowRight" ? tile.nextElementSibling
-        : event.key === "ArrowLeft" ? tile.previousElementSibling
-        : event.key === "Home" ? preview.firstElementChild
-        : event.key === "End" ? preview.lastElementChild : null;
+      const visible = [...preview.children].filter(button => !button.hidden);
+      const next = event.key === "ArrowRight" ? visible[visible.indexOf(tile)+1]
+        : event.key === "ArrowLeft" ? visible[visible.indexOf(tile)-1]
+        : event.key === "Home" ? visible[0]
+        : event.key === "End" ? visible.at(-1) : null;
       if (!next) return;
       event.preventDefault();
       selectTile(next);
@@ -298,7 +307,7 @@ const HarpAudioWorkshop = (() => {
     }
 
     function remember() {
-      const data = JSON.stringify({ draft, sourceBytes, sample });
+      const data = JSON.stringify({ draft, sourceBytes, sample, passage:passage?.snapshot() });
       el("discard-draft").hidden = false;
       try {
         sessionStorage.setItem(key, data);
@@ -338,7 +347,12 @@ const HarpAudioWorkshop = (() => {
       if (!data) return;
       try {
         const stored = JSON.parse(data);
-        draft = parseClip(stored.draft, true);
+        const restored = parseClip(stored.draft, true);
+        if (passage) {
+          HarpPassage.timeline(stored.passage.original, restored.duration);
+          passage.begin(restored, stored.passage.kind, stored.passage.part, stored.passage);
+        }
+        draft = restored;
         sourceBytes = Number.isSafeInteger(stored.sourceBytes) ? stored.sourceBytes : 0;
         sample = stored.sample === true;
         if (sample) attach(sampleFile());
@@ -505,13 +519,15 @@ const HarpAudioWorkshop = (() => {
       const empty = draft.notes.length === 0;
       el("save-study").disabled = empty || !playable || (blocked > 0 && !draft.keepRests);
       if (empty) el("edit-notes").open = true;
-      else if (el("save-study").disabled) el("fit-options").open = true;
+      else if (!passage && el("save-study").disabled) el("fit-options").open = true;
       el("best-fit").disabled = empty;
+      passage?.update();
     }
 
     function showEditor(newFile = false) {
       changeFile.open = false;
-      changeFile.querySelector("summary").textContent = el("midi-parts").hidden ? "Change file" : "Change file or MIDI part";
+      changeFile.querySelector("summary").textContent = passage ? "Change melody source" :
+        el("midi-parts").hidden ? "Change file" : "Change file or MIDI part";
       el("fit-options").open = false;
       el("edit-notes").open = false;
       preview.scrollLeft = 0;
@@ -526,6 +542,7 @@ const HarpAudioWorkshop = (() => {
     }
 
     function setBusy(busy) {
+      if (passage) el("change-file").inert = busy;
       el("choose-audio").disabled = busy;
       el("choose-midi").disabled = busy;
       el("midi-part").disabled = busy;
@@ -538,7 +555,7 @@ const HarpAudioWorkshop = (() => {
 
     function newDraft(name, duration, notes, fallback) {
       return {
-        id: "clip-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join(""),
+        id: (favorite && clip?.id) || "clip-" + Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join(""),
         title: name.replace(/\.[^.]+$/, "").slice(0, 80).trim() || fallback,
         duration, notes, shift: 0, includeBends: false, keepRests: false
       };
@@ -586,6 +603,7 @@ const HarpAudioWorkshop = (() => {
         midiFile = null;
         el("midi-parts").hidden = true;
         draft = replacement;
+        passage?.begin(draft, "Audio", "Solo recording");
         status("");
         showEditor(true);
         remember();
@@ -614,6 +632,7 @@ const HarpAudioWorkshop = (() => {
       const replacement = newDraft(midiFile.name, duration, notes, "MIDI study");
       draft = { ...replacement, title: midiFile.title || replacement.title, source: "midi",
         bpm: midiFile.bpm, beatsPerBar: midiFile.beatsPerBar };
+      passage?.begin(draft, "MIDI", part.label.slice(0,160));
       status(simplified ? "Overlaps or very short notes were simplified." : "");
       showEditor(true);
       remember();
@@ -659,6 +678,30 @@ const HarpAudioWorkshop = (() => {
       draft.includeBends = el("include-bends").checked;
       draft.keepRests = el("keep-rests").checked;
     }
+
+    const passage = favorite && HarpPassageEditor.mount({container,clip,favorite,remember,
+      refresh(redraw) {
+        readControls();
+        if (redraw) drawNotes();
+        else refreshFit();
+      },
+      load(result,kind,part) {
+        clearSource();
+        sample = false;
+        sourceBytes = 0;
+        midiFile = null;
+        el("midi-parts").hidden = true;
+        draft = {...newDraft("",result.duration,result.notes,"Passage"),...result,source:"midi"};
+        passage.begin(draft,kind,part);
+        status("");
+        showEditor(true);
+        remember();
+      }
+    });
+    function resetPassage() {
+      if (passage && draft) passage.begin(draft,clip.passage.kind,clip.passage.part,clip.passage);
+    }
+    resetPassage();
 
     function addNote() {
       const { notes } = draft.source === "midi" ? midiLimits : audioLimits;
@@ -716,6 +759,8 @@ const HarpAudioWorkshop = (() => {
       sourceBytes = 0;
       sample = false;
       draft = original();
+      passage?.stop();
+      resetPassage();
       status("Draft discarded.");
       if (draft) {
         showEditor();
@@ -743,10 +788,12 @@ const HarpAudioWorkshop = (() => {
     });
     el("import-editor").addEventListener("input", (event) => {
       if (event.target.type === "file") return;
+      if (passage?.input(event)) { remember(); feedback(""); return; }
       const time = event.target.dataset.time;
       if (time) {
         const row = Number(event.target.closest("[data-row]").dataset.row);
         draft.notes[row][time] = event.target.valueAsNumber;
+        passage?.update();
         refreshSourceControls();
       } else {
         readControls();
@@ -766,6 +813,7 @@ const HarpAudioWorkshop = (() => {
         const focusRow = el("audio-notes").children[Math.min(i, draft.notes.length - 1)];
         (focusRow?.querySelector('[data-edit="remove"]') || el("study-name")).focus();
       } else if (action === "preview") {
+        passage?.stop();
         onPreview(note.midi);
         return;
       } else if (action === "seek-source") {
@@ -789,10 +837,11 @@ const HarpAudioWorkshop = (() => {
     });
     el("best-fit").addEventListener("click", () => {
       readControls();
-      draft.shift = suggestShift(draft.notes, draft.includeBends);
+      draft.shift = passage ? passage.best() : suggestShift(draft.notes, draft.includeBends);
       el("shift").value = String(draft.shift);
       refreshFit();
       remember();
+      if (passage) return;
       const { straight, bends } = fits(draft.notes, draft.shift);
       const playable = straight + (draft.includeBends ? bends : 0);
       if (playable === 0) {
@@ -809,7 +858,7 @@ const HarpAudioWorkshop = (() => {
         return;
       }
       try {
-        if (onSave(validateClip(draft))) forget();
+        if (onSave(validateClip(passage ? passage.finish() : draft))) forget();
         else feedback("Saved for this tab. Export a backup from the practice log before closing.");
       } catch (error) {
         el("edit-notes").open = true;
@@ -821,6 +870,7 @@ const HarpAudioWorkshop = (() => {
     if (draft) showEditor();
 
     return () => {
+      passage?.close();
       const request = running;
       running = null;
       request?.abort();

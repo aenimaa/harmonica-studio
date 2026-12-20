@@ -50,6 +50,8 @@ Archived studies keep their place and are skipped until restored. You need three
 
 ## Install and practice offline
 
+**Songs → My Melodies** opens the private player. Enter the melody password once while online. The device saves the collection for offline playback. Anyone using the same browser profile can open it. Use **Remove from this device** to clear that copy. The password stays with the owner. Each full dash under a note represents one second at the selected speed.
+
 <img src="docs/images/phone.webp" width="245" align="right" alt="The dark-theme Match by ear exercise on a phone, with replay and hole and breath choices.">
 
 Open the [GitHub Pages app](https://aenimaa.github.io/harmonica-studio/) on your phone.

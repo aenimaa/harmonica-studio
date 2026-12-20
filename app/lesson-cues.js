@@ -105,6 +105,49 @@ const HarpLessonCues = (() => {
     return "Four beats per bar. Change on beat 1 of bars " + changes.join(", ") + ".";
   }
 
+  function motionDrill(document, figure) {
+    const drill = element(document, "div", "lesson-motion-drill");
+    drill.dataset.motionDrill = "";
+    const controls = element(document, "div", "lesson-motion-controls");
+    const rows = element(document, "div", "lesson-motion-rows");
+    rows.setAttribute("role", "status");
+    const buttons = ["phrase", "movement"].map((mode) => {
+      const button = element(document, "button", "button toggle", mode === "phrase" ? "Song opening" : "Movement only");
+      button.type = "button";
+      button.dataset.motionMode = mode;
+      button.addEventListener("click", () => selectMode(mode));
+      return button;
+    });
+    controls.append(...buttons);
+
+    function move(notes, label, instruction) {
+      const row = element(document, "div", "lesson-motion-row");
+      const diagram = element(document, "div", "lesson-cue-visual");
+      diagram.setAttribute("aria-hidden", "true");
+      const spoken = showTabs(document, diagram, notes.slice(0, 1));
+      diagram.append(element(document, "span", "lesson-cue-tile lesson-cue-arrow", "→"));
+      const target = showTabs(document, diagram, notes.slice(1));
+      row.append(diagram, element(document, "span", "sr-only", spoken + " to " + target + ". "),
+        element(document, "strong", "", label), element(document, "span", "lesson-motion-instruction", instruction));
+      rows.append(row);
+    }
+
+    function selectMode(mode) {
+      buttons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.motionMode === mode)));
+      rows.replaceChildren();
+      if (mode === "movement") {
+        move([{ hole: 5, breath: "blow" }, { hole: 4, breath: "blow" }], "Just the slide", "Pause, slide the harp right one hole, then blow again. Switch back to Song opening to add the draw.");
+      } else {
+        move([{ hole: 5, breath: "blow" }, { hole: 4, breath: "draw" }], "Move and reverse", "Keep your lips still. Slide the harp right one hole and draw.");
+        move([{ hole: 4, breath: "draw" }, { hole: 4, breath: "blow", beats:2 }], "Reverse in place", "Stay on 4. Blow for two counts.");
+      }
+    }
+
+    drill.append(controls, rows);
+    figure.append(drill);
+    selectMode("phrase");
+  }
+
   function render(step, container) {
     if (!container) return;
     container.replaceChildren();
@@ -145,6 +188,7 @@ const HarpLessonCues = (() => {
       caption = "Starting notes · " + showTabs(document, diagram, events.slice(0, 4)) + ".";
     }
     figure.append(diagram, element(document, "figcaption", "lesson-cue-caption", caption));
+    if (kind === "slide-draw" || kind === "right") motionDrill(document, figure);
     container.append(figure);
   }
 

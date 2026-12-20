@@ -25,6 +25,7 @@
       ${opening ? `<ul class="intro-tab" aria-label="Opening tab">${opening}</ul>` : ""}
       </a>
       ${localStudy(song) ? `<button class="text-button" type="button" data-study="${id}" aria-label="${action} ${title}">${action}</button>` : ""}
+      ${localStudy(song) && archived ? `<button class="text-button" type="button" data-delete-study="${id}" aria-label="Delete ${title}">Delete</button>` : ""}
     </article>`;
   }
 
@@ -44,7 +45,10 @@
 
     container.innerHTML = `
       <header class="page-intro simple-head"><h1>Songbook</h1>
-        <div class="song-actions"><a class="button" href="#sets">My set</a>
+        <div class="song-actions">
+          <a class="button" href="${location.protocol==="file:"?".private-music/":""}melodies.html">♪ My Melodies</a>
+          <a class="button song-favorites" href="#favorites" aria-label="Favorites" title="Favorites"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21 3.5 12.5C-2 6.5 5.5-1 12 6 18.5-1 26 6.5 20.5 12.5Z"/></svg><span>Favorites</span></a>
+          <a class="button" href="#sets">My set</a>
           <a class="text-button" href="#import" aria-label="Import audio or MIDI">+ Import</a></div>
       </header>
       <div class="songbook-controls">
@@ -119,27 +123,36 @@
     bends.addEventListener("change", updateFilters);
 
     grid.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-study]");
+      const button = event.target.closest("button[data-study], button[data-delete-study]");
       if (!button) return;
-      const index = visible.findIndex((song) => song.id === button.dataset.study);
+      const deleting = button.hasAttribute("data-delete-study");
+      const index = visible.findIndex((song) => song.id === (deleting ? button.dataset.deleteStudy : button.dataset.study));
       const song = visible[index];
       if (!song || !localStudy(song)) return;
 
+      if (deleting && (!showingArchive || !window.confirm(`Permanently delete "${song.title}" and its practice reviews? This also removes it from My set.`))) return;
+
       let saved;
       try {
-        saved = (showingArchive ? onRestore : onArchive)(song.id);
+        saved = deleting ? HarpProgress.saveProgress({ deleteStudy: song.id }) : (showingArchive ? onRestore : onArchive)(song.id);
       } catch {
         saved = false;
       }
       if (saved !== true) {
-        status.textContent = `Could not ${showingArchive ? "restore" : "archive"} this study. Browser storage could not save the change.`;
+        status.textContent = deleting ? "Could not delete this study. Reopen Songs to check whether the study changed in another tab." :
+          `Could not ${showingArchive ? "restore" : "archive"} this study. Browser storage could not save the change.`;
         return;
       }
 
-      if (showingArchive) archiveIds.delete(song.id);
+      if (deleting) {
+        songs = songs.filter(entry => entry.id !== song.id);
+        info.delete(song);
+        archiveIds.delete(song.id);
+        try { sessionStorage.removeItem("harmonica-draft-v1:" + song.id); } catch { /* Storage is blocked. */ }
+      } else if (showingArchive) archiveIds.delete(song.id);
       else archiveIds.add(song.id);
       draw();
-      status.textContent = showingArchive ? `Restored ${song.title}.` : `Archived ${song.title}. Restore it from Archived.`;
+      status.textContent = deleting ? `Deleted ${song.title}.` : showingArchive ? `Restored ${song.title}.` : `Archived ${song.title}. Restore it from Archived.`;
 
       const next = grid.children[Math.min(index, visible.length - 1)];
       const target = next?.querySelector("button[data-study]") || next?.querySelector("a.open-song")

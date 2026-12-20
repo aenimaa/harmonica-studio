@@ -71,6 +71,11 @@ const HarpProgress = (() => {
       && typeof attempt.result === "string" && Object.hasOwn(recallResults, attempt.result))) throw new Error("Unrecognized opening review");
     if (data.version === 2 && !Array.isArray(data.pieces)) throw new Error("Unrecognized study backup");
     const pieces = (data.pieces || []).map(HarpAudioWorkshop.validateClip);
+    const deletedStudyIds = data.deletedStudyIds ?? [];
+    if (!Array.isArray(deletedStudyIds) || !deletedStudyIds.every(id => typeof id === "string"
+      && /^clip-[a-f0-9-]{12,50}$/.test(id) && !byId(pieces, id))) {
+      throw new Error("Unrecognized deleted studies");
+    }
     const ids = new Set([...HarpCourse.songs, ...pieces].map(item => item.id));
     const set = data.setlist ?? [];
     if (!Array.isArray(set) || set.length > 5 || new Set(set.map(item => item?.id)).size !== set.length) {
@@ -103,6 +108,7 @@ const HarpProgress = (() => {
       throw new Error("Unrecognized lesson position");
     }
     return { version: 2, ...(position && { position: { step: position.step, bpm: position.bpm } }), duration: data.duration, resume: data.resume, records, pieces, archived: [...new Set(archive)],
+      ...(deletedStudyIds.length && { deletedStudyIds: [...new Set(deletedStudyIds)] }),
       setlist, songReviews: mergeSongReviews(songReviews),
       phraseReviews: mergePhraseReviews(phraseReviews.map(({ day, date, bpm, result }) => ({ day, date, bpm, result }))) };
   }
@@ -136,6 +142,7 @@ const HarpProgress = (() => {
       const saved = readStored();
       if (saved) {
         delete progress.position;
+        delete progress.deletedStudyIds;
         Object.assign(progress, saved);
       }
     } catch {
@@ -145,6 +152,15 @@ const HarpProgress = (() => {
 
   function placeKey(data) {
     return JSON.stringify([data?.resume, data?.position]);
+  }
+
+  // A stale tab or old backup must not bring a permanently deleted study back.
+  function removeDeleted(snapshot, ids) {
+    snapshot.pieces = snapshot.pieces.filter(piece => !ids.has(piece.id));
+    snapshot.archived = snapshot.archived.filter(id => !ids.has(id));
+    snapshot.setlist = snapshot.setlist.filter(item => !ids.has(item.id));
+    snapshot.songReviews = snapshot.songReviews.filter(review => !ids.has(review.song));
+    if (ids.size) snapshot.deletedStudyIds = [...ids];
   }
 
   // Only the lesson currently saved can advance. An explicit switch is the exception.
@@ -175,17 +191,28 @@ const HarpProgress = (() => {
   }
 
   function saveProgress(change = {}) {
-    const { study, archiveChange, backup, duration, opening } = change;
-    if (study) {
-      pendingNewStudy ||= !byId(progress.pieces, study.id);
-      pendingStudies.set(study.id, study);
-    }
+    const { study, archiveChange, backup, duration, opening, deleteStudy } = change;
     let saved = null;
     let unreadable = false;
     try {
       saved = readStored();
     } catch {
       unreadable = true;
+    }
+
+    // A transfer merges studies. Another device's deletions never erase this device's work.
+    const deleted = new Set([...(saved?.deletedStudyIds ?? []), ...(progress.deletedStudyIds ?? [])]);
+    if (deleteStudy && (unreadable || !saved?.archived.includes(deleteStudy) || !byId(saved.pieces, deleteStudy))) return false;
+    removeDeleted(progress, deleted);
+    for (const id of deleted) {
+      pendingStudies.delete(id);
+      pendingArchivedImports.delete(id);
+    }
+    if (study && deleted.has(study.id)) return false;
+    if (archiveChange && deleted.has(archiveChange.id)) return false;
+    if (study) {
+      pendingNewStudy ||= !byId(progress.pieces, study.id);
+      pendingStudies.set(study.id, study);
     }
 
     // Retry unsaved edits unless a different tab has since moved the learner.
@@ -231,14 +258,19 @@ const HarpProgress = (() => {
     if (archiveChange?.hide) archived.add(archiveChange.id);
     else if (archiveChange) archived.delete(archiveChange.id);
 
+    removeDeleted(progress, deleted);
+
     if (unreadable) {
       storageError = true;
       return false;
     }
     try {
       const snapshot = { ...progress, archived: [...archived] };
+      // Apply a new permanent deletion only after storage accepts it.
+      if (deleteStudy) deleted.add(deleteStudy);
+      removeDeleted(snapshot, deleted);
       localStorage.setItem(storageKey, JSON.stringify(snapshot));
-      progress.archived = snapshot.archived;
+      Object.assign(progress, snapshot);
       pendingStudies.clear();
       pendingArchivedImports.clear();
       pendingPlaceBase = undefined;

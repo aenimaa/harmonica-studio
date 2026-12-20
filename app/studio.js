@@ -71,7 +71,8 @@ function setRoute(focus = false) {
   engine.stop();
   main.classList.remove("focus-session", "no-tab", "less-help", "player-only");
 
-  const activeTab = ({ song: "songs", memory: "songs", songs: "songs", sets: "songs", curriculum: "curriculum", import: "import", map: "map",
+  const activeTab = ({ song: "songs", memory: "songs", songs: "songs", sets: "songs", favorites: "songs", curriculum: "curriculum", import: "import", map: "map",
+    passage: "songs",
     progress: "progress", recall: "progress", "recall-opening": "progress", onboarding: "onboarding",
     offline: HarpOffline.available ? "offline" : "practice" })[route] ?? "practice";
   HarpShell.setSection(activeTab);
@@ -81,6 +82,12 @@ function setRoute(focus = false) {
   if (activeTab === "practice") renderSidebar(lesson.id);
 
   if (route === "curriculum") renderCurriculum();
+  else if (route === "favorites") HarpFavorites.render(main);
+  else if (route === "passage") {
+    const favorite = id && HarpFavorites.getFavorite(id);
+    if (favorite) renderImport(HarpPassage.linked(favorite, progress.pieces), favorite);
+    else HarpFavorites.render(main);
+  }
   else if (route === "sets") HarpSetlist.render();
   else if (song) {
     HarpOnboarding.record("song");
@@ -151,10 +158,16 @@ function renderSongs() {
   });
 }
 
-function renderImport(clip) {
+function renderImport(clip, favorite = clip?.passage?.recording) {
   closeWorkshop = HarpAudioWorkshop.render(main, {
-    clip,
+    clip, favorite,
     onSave: (study) => {
+      if (study.passage) {
+        HarpProgress.refresh();
+        const existing = HarpPassage.linked(study.passage.recording, progress.pieces);
+        if (existing && existing.id !== study.id) throw Error("Already saved in another tab. Open the existing study from Songs.");
+        if (clip && !byId(progress.pieces, clip.id)) throw Error("This study was deleted in another tab.");
+      }
       const stored = saveProgress({ study });
       if (stored) location.hash = "song/" + study.id;
       return stored;
@@ -316,7 +329,7 @@ function renderPractice(entry, isSong, openingReview = false, performing = false
     view.preview = event;
     renderPlayback(engine.state);
   });
-  const bpm = position?.bpm ?? (view.reviewable ? HarpProgress.songStatus(entry.id).latest?.bpm : null) ?? entry.bpm;
+  const bpm = position?.bpm ?? view.study?.passage?.practiceBpm ?? (view.reviewable ? HarpProgress.songStatus(entry.id).latest?.bpm : null) ?? entry.bpm;
   $("tempo").innerHTML = [...new Set([40, 50, entry.bpm, bpm, 80, 96, 112])].sort((a, b) => a - b)
     .map((bpm) => `<option value="${bpm}">${bpm} BPM</option>`).join("");
   $("tempo").value = String(bpm);
@@ -604,7 +617,7 @@ function studyPattern(index, requestedShift) {
     button.dataset.shift = f.shift;
     button.disabled = !f.playable;
     button.setAttribute("aria-pressed", String(f.shift === shift));
-    const label = f.shift === 0 ? "Exact" : (f.best ? "Best fit " : "Saved ") + (f.shift > 0 ? "+" : "") + f.shift;
+    const label = f.shift === 0 ? (study.passage && f.playable < f.total ? "Original" : "Exact") : (f.best ? "Best fit " : "Saved ") + (f.shift > 0 ? "+" : "") + f.shift;
     button.textContent = label + " · " + f.playable + "/" + f.total + " notes · " + f.bends + (f.bends === 1 ? " bend" : " bends");
     return button;
   }));
@@ -1111,7 +1124,7 @@ function renderProgress() {
     `${reviews.length ? `<section class="content-panel"><h2>Lessons due</h2><div class="stage-links">${reviews.map(({ lesson }) => `<a href="#recall/${lesson.id}">${lesson.title} →</a>`).join("")}</div></section>` : ""}
     <details class="content-panel log-fold" id="practice-history"><summary>Practice history</summary>
       ${[...progress.songReviews].reverse().map(attempt => `<article class="log-row">
-        <strong>${esc(songTitles.get(attempt.song))} · ${attempt.phrase < 0 ? "Whole song" : "Phrase " + (attempt.phrase + 1)}</strong>
+        <strong>${esc(songTitles.get(attempt.song))} · ${byId(progress.pieces, attempt.song)?.passage ? "Saved passage" : attempt.phrase < 0 ? "Whole song" : "Phrase " + (attempt.phrase + 1)}</strong>
         <time>${attempt.day}</time><span>${recallResults[attempt.result]} · ${attempt.bpm} BPM</span></article>`).join("")}
       ${rows.length ? rows.map((entry) => {
         const lesson = byId(lessons, entry.lesson);
@@ -1126,6 +1139,7 @@ function renderProgress() {
     </details>
     <details class="content-panel log-fold" id="backup-tools" ${HarpProgress.storageError ? "open" : ""}>
       <summary>Backup &amp; transfer</summary>
+      ${progress.pieces.some(piece => piece.passage) ? "<p>Includes saved studies, recording details and notes. Your favorites list and audio stay here. Keep this file private.</p>" : ""}
       <div class="form-actions"><button class="button" id="export" type="button">Export progress</button>
         <button class="button" id="import" type="button">Import progress</button>
         <input id="import-file" type="file" accept=".json,application/json" hidden></div>

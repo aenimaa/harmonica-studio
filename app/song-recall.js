@@ -1,7 +1,7 @@
 "use strict";
 
 const HarpSongRecall = (() => {
-  const part = index => index < 0 ? "Whole song" : "Phrase " + (index + 1);
+  const part = (index, song) => song?.isPassage ? "Saved passage" : index < 0 ? "Whole song" : "Phrase " + (index + 1);
   const scopeFor = index => view.entry.phrases.length === 1 ? -1 : index;
   const playable = (song, i) => i === -1 || song.phrases[i]?.events.some(note => note.midi !== null);
   const status = (index = view.recallPart) => HarpProgress.songStatus(view.entry.id, index);
@@ -93,7 +93,7 @@ const HarpSongRecall = (() => {
       '<option value="' + i + '">' + part(i) + '</option>' : "").join("");
     reveal.before(box);
     reveal.textContent = recorded ? "Reveal the tab" : "Reveal without scoring";
-    box.innerHTML = `<strong>${part(phrase)} · ${bpm} BPM</strong>
+    box.innerHTML = `<strong>${part(phrase, song)} · ${bpm} BPM</strong>
       ${recorded ? '<p>Today · ' + recallResults[latest.result] + '</p>' :
         `<form><fieldset><legend>How was your first try?</legend>
           <label><input type="radio" name="result" value="clean" required> Played from memory</label>
@@ -132,7 +132,7 @@ const HarpSongRecall = (() => {
     items.sort((a,b) => a.next - b.next);
     const count = items.filter(item => item.due).length;
     const links = items.map(({song, phrase, label, streak, latest, next, due, pending}) =>
-      `<a href="${link(song, phrase)}${pending ? "/" + latest.bpm : ""}"><span><strong>${esc(song.title)}</strong><small>${part(phrase)} · ${latest.bpm} BPM${latest.trouble >= 0 && playable(song,latest.trouble) ? " · Retry " + part(latest.trouble).toLowerCase() : ""}</small></span>
+      `<a href="${link(song, phrase)}${pending ? "/" + latest.bpm : ""}"><span><strong>${esc(song.title)}</strong><small>${part(phrase, song)} · ${latest.bpm} BPM${latest.trouble >= 0 && playable(song,latest.trouble) ? " · Retry " + part(latest.trouble).toLowerCase() : ""}</small></span>
         <span class="${due ? 'due' : streak >= 2 ? 'met' : ''}">${label}<small>${due ? 'Recall →' : when(next)}</small></span></a>`);
     const html = links.length ? `<section class="content-panel memory-list"><h2>Song memory</h2>
       ${links.slice(0,3).join("")}
