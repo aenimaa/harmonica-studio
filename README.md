@@ -74,7 +74,7 @@ Open the [GitHub Pages app](https://aenimaa.github.io/harmonica-studio/) on your
 
 - **iPhone Safari** · Use **Share → Add to Home Screen**. Enable **Open as Web App** if shown, then tap **Add**.
 - **Android Chrome** · Open the **⋮** menu and select **Install app** or **Add to Home screen**.
-- Launch the home-screen icon while online and open **Install & offline** using the download icon beside **F♯**. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. Optional links marked **Online** need internet access.
+- Launch the home-screen icon while online and open **Install & offline** using the download icon beside **F♯**. If the page says **Saved. Reload to finish setup.**, tap **Reload app** once. Once it says **Offline ready**, lessons, playback, the library and import work without a connection. Optional links marked **Online** need internet access.
 
 **Updating the app.** Choose **Check for updates** in [Install & offline](https://aenimaa.github.io/harmonica-studio/#offline). If an update stops, keep practicing on the saved version and choose **Retry update** when you reconnect. Once the update is saved, close all Harmonica Studio tabs and windows, then reopen the app.
 

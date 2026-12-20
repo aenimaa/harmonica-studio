@@ -12,13 +12,20 @@ globalThis.HarpOffline = (() => {
   let installed = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   const worker = new URL("sw.js", document.baseURI);
   const ready = () => navigator.serviceWorker.controller?.scriptURL === worker.href;
+  // An activated worker can have a complete cache without controlling the
+  // original Android tab. Let the learner choose when to reload that tab.
+  const needsReload = () => !ready() && registration?.active?.scriptURL === worker.href
+    && registration.active.state === "activated";
 
   function showState() {
     const status = document.getElementById("offline-status");
     if (!status) return;
     const saved = ready();
+    const reload = needsReload();
     status.dataset.ready = String(saved);
-    status.textContent = saved ? "Offline ready" : failed ? "Couldn’t save the app. Retry while online." : "Saving the app on this device…";
+    status.textContent = saved ? "Offline ready" : reload ? "Saved. Reload to finish setup." :
+      failed ? "Couldn’t save the app. Retry while online." : "Saving the app on this device…";
+    document.getElementById("offline-reload").hidden = !reload;
     document.getElementById("offline-install").hidden = !prompt || installed;
     const button = document.getElementById("offline-retry");
     const detail = document.getElementById("offline-update");
@@ -34,7 +41,7 @@ globalThis.HarpOffline = (() => {
       idle: navigator.onLine ? "" : "Using the saved version."
     };
     detail.textContent = saved ? messages[update] : "";
-    button.hidden = Boolean(pending || (!saved && !failed));
+    button.hidden = Boolean(reload || pending || (!saved && !failed));
     button.disabled = Boolean(busy || !navigator.onLine);
     button.textContent = saved ? (failed ? "Retry update" : "Check for updates") : "Retry saving";
     document.getElementById("offline-instructions").hidden = installed;
@@ -73,6 +80,11 @@ globalThis.HarpOffline = (() => {
         }
       }
       watchInstall();
+      const active = registration.active;
+      if (active && active.state === "activating" && !watched.has(active)) {
+        watched.add(active);
+        active.addEventListener("statechange", showState, { once:true });
+      }
       if (!registration.active && !registration.installing && !registration.waiting) failed = true;
     } catch {
       failed = true;
@@ -108,6 +120,7 @@ globalThis.HarpOffline = (() => {
         <h2 id="offline-status" class="offline-status" role="status"></h2>
         <p>Practice, songs, cues and imports work offline once saved. Only links marked Online need a connection.</p>
         <p class="message" id="offline-update" role="status"></p>
+        <button class="button primary" type="button" id="offline-reload" hidden>Reload app</button>
         <button class="button primary" type="button" id="offline-install" hidden>Install app</button>
         <button class="button" type="button" id="offline-retry" hidden>Retry saving</button>
         <div id="offline-instructions">
@@ -125,6 +138,7 @@ globalThis.HarpOffline = (() => {
       showState();
     });
     container.querySelector("#offline-retry").addEventListener("click", () => prepare(true));
+    container.querySelector("#offline-reload").addEventListener("click", () => location.reload());
     showState();
   }
 
