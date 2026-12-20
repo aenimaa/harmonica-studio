@@ -103,7 +103,7 @@
     return mono;
   }
 
-  async function analyzeFile(file, { onProgress, signal } = {}) {
+  async function analyzeFile(file, { onProgress, signal, detector = analyzePcm } = {}) {
     checkAbort(signal);
     if (!file || typeof file.arrayBuffer !== "function" || !file.size) {
       throw new TypeError("Choose a nonempty audio file.");
@@ -138,7 +138,7 @@
       throw new Error("Choose mono or stereo audio.");
     }
     report(0.18);
-    return analyzePcm(monoChannel(decoded), decoded.sampleRate, {
+    return detector(monoChannel(decoded), decoded.sampleRate, {
       onProgress: (fraction) => report(0.18 + fraction * 0.82),
       signal,
     });

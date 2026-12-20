@@ -95,6 +95,14 @@ On a computer, open a local copy of `index.html` in Chrome or Edge. Use the head
 
 Open [Import audio or MIDI](https://aenimaa.github.io/harmonica-studio/#import) and choose **Try a sample**. The first five tiles show **4↑ 4↓ 5↑ 4↓ 4↑**. Play the original recording to follow the highlighted hole. Tap a tile to edit its pitch or timing.
 
+| What you hear | Choose |
+|---|---|
+| One instrument or your voice | **Solo or hum** |
+| A clear, higher tune above bass or chords | **Lead with backing** → **Try a mix** or **Choose audio** |
+| Several equally loud voices or instruments | Choose a MIDI part or a clearer solo take if available. |
+
+Both audio modes work offline, including inside **Favorites → Find notes**. Lead estimates one line. Check repeated notes, rests and competing high parts against the original before saving. The app keeps the audio on your device.
+
 **×** marks a note you can’t play with the current settings. **Transpose & bends** opens when a note blocks saving. Try **Best fit**, edit the note, or keep it as a rest. **?** flags a pitch worth checking by ear.
 
 | Choose | Review and fit | Save and practice |

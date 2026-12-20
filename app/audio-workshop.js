@@ -148,7 +148,7 @@ const HarpAudioWorkshop = (() => {
     };
   }
 
-  function sampleFile() {
+  function sampleFile(backed = false) {
     const rate = 16000;
     const melody = [78, 80, 82, 80, 78];
     const count = Math.round(rate * 0.76);
@@ -176,10 +176,13 @@ const HarpAudioWorkshop = (() => {
         const volume = Math.max(0, Math.min(1, time / 0.04, (0.57 - time) / 0.04)) * 0.36;
         const angle = 2 * Math.PI * hz * time;
         const waveform = Math.sin(angle) + 0.26 * Math.sin(angle * 2);
-        header.setInt16(44 + (step * count + i) * 2, waveform * volume * 32767, true);
+        const t=(step*count+i)/rate;
+        const low=2*Math.PI*92.499*t;
+        const backing=backed ? .15*Math.sin(low)+.08*Math.sin(2*low)+.055*Math.sin(3*low) : 0;
+        header.setInt16(44 + (step * count + i) * 2, (waveform * volume + backing) * 32767, true);
       }
     });
-    return new File([bytes], "Sample melody.wav", { type: "audio/wav" });
+    return new File([bytes], backed ? "Sample with backing.wav" : "Sample melody.wav", { type: "audio/wav" });
   }
 
   const memoryDrafts = new Map();
@@ -190,6 +193,7 @@ const HarpAudioWorkshop = (() => {
     let draft = original();
     let sourceBytes = 0;
     let sample = false;
+    let lead = false;
     let running = null;
     let midiFile = null;
     let sourceUrl = null;
@@ -199,6 +203,12 @@ const HarpAudioWorkshop = (() => {
       <header class="page-intro"><h1>Audio &amp; MIDI to tab</h1></header>
       <details class="content-panel import-start" id="change-file" open>
         <summary>Choose a melody</summary>
+        <fieldset class="recording-mode" id="recording-mode">
+          <legend class="sr-only">Audio recording</legend>
+          <label><input type="radio" name="recording" value="solo" checked><span>Solo or hum</span></label>
+          <label><input type="radio" name="recording" value="lead" id="lead-mode"><span>Lead with backing</span></label>
+        </fieldset>
+        <p id="lead-tip" hidden>Best for a clear, higher melody over lower chords. Check repeated notes and rests.</p>
         <div class="form-actions">
           <button type="button" class="button primary" id="choose-audio">Choose audio</button>
           <button type="button" class="button" id="choose-midi">Choose MIDI</button>
@@ -207,7 +217,7 @@ const HarpAudioWorkshop = (() => {
           <input type="file" id="midi-file" accept="audio/midi,audio/x-midi,.mid,.midi" hidden>
         </div>
         <details><summary>File limits &amp; tips</summary>
-          <p>Choose a clear solo MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part from a file up to 2 MiB. Up to 4 minutes and 1,000 notes per study.</p>
+          <p>Choose an MP3 or WAV up to ${maxFileBytes / 1024 ** 2} MiB, or a pitched MIDI part up to 2 MiB. Up to 4 minutes and 1,000 notes per study. Audio stays on this device. Both audio modes estimate one melody. MIDI uses its own part selector.</p>
         </details>
         <div class="import-options" id="midi-parts" hidden>
           <label>Melody part <select id="midi-part"></select></label>
@@ -225,7 +235,7 @@ const HarpAudioWorkshop = (() => {
         <div id="tab-preview" role="group" aria-label="Choose a note to edit"></div>
         <div class="preview-key"><span>↑ Blow &nbsp; ↓ Draw</span><span>Tap a note to edit</span></div>
         <p class="message" id="fit-outcome"></p>
-        <div id="audio-source" hidden><label for="source-player">Original recording</label><audio id="source-player" controls preload="metadata"></audio></div>
+        <div id="audio-source" hidden><label for="source-player" id="original-label">Original recording</label><audio id="source-player" controls preload="metadata"></audio></div>
         <div class="import-options">
           <label class="import-title">Study title <input id="study-name" maxlength="80" autocomplete="off"></label>
           <button class="button primary" type="button" id="save-study">Save to songbook</button>
@@ -270,6 +280,12 @@ const HarpAudioWorkshop = (() => {
     const noteRows = el("audio-notes");
     const preview = el("tab-preview");
     const changeFile = el("change-file");
+    function modeChanged(){
+      const mixed=el("lead-mode").checked;
+      el("lead-tip").hidden=!mixed;
+      el("sample-audio").textContent=mixed?"Try a mix":"Try a sample";
+    }
+    el("recording-mode").addEventListener("change",modeChanged);
     function selectTile(tile) {
       preview.querySelector('[tabindex="0"]')?.setAttribute("tabindex", "-1");
       tile.tabIndex = 0;
@@ -307,7 +323,7 @@ const HarpAudioWorkshop = (() => {
     }
 
     function remember() {
-      const data = JSON.stringify({ draft, sourceBytes, sample, passage:passage?.snapshot() });
+      const data = JSON.stringify({ draft, sourceBytes, sample, lead, passage:passage?.snapshot() });
       el("discard-draft").hidden = false;
       try {
         sessionStorage.setItem(key, data);
@@ -355,7 +371,10 @@ const HarpAudioWorkshop = (() => {
         draft = restored;
         sourceBytes = Number.isSafeInteger(stored.sourceBytes) ? stored.sourceBytes : 0;
         sample = stored.sample === true;
-        if (sample) attach(sampleFile());
+        lead = stored.lead === true;
+        if (lead) el("lead-mode").checked=true;
+        modeChanged();
+        if (sample) attach(sampleFile(lead));
         el("discard-draft").hidden = false;
         draftStatus(memoryDrafts.has(key) ? "Draft in memory. Save before reloading." : "Draft restored.");
       } catch {
@@ -525,6 +544,7 @@ const HarpAudioWorkshop = (() => {
     }
 
     function showEditor(newFile = false) {
+      el("original-label").textContent=lead?"Lead estimate · Compare with the mix":"Original recording";
       changeFile.open = false;
       changeFile.querySelector("summary").textContent = passage ? "Change melody source" :
         el("midi-parts").hidden ? "Change file" : "Change file or MIDI part";
@@ -542,6 +562,7 @@ const HarpAudioWorkshop = (() => {
     }
 
     function setBusy(busy) {
+      el("recording-mode").disabled=busy;
       if (passage) el("change-file").inert = busy;
       el("choose-audio").disabled = busy;
       el("choose-midi").disabled = busy;
@@ -581,9 +602,11 @@ const HarpAudioWorkshop = (() => {
       running = request;
       setBusy(true);
       el("audio-progress").value = 0;
-      status("Analyzing the melody…");
+      const useLead=el("lead-mode").checked;
+      status(useLead?"Finding the lead melody…":"Analyzing the melody…");
       try {
         const result = await HarpAudioAnalysis.analyzeFile(file, {
+          detector:useLead?HarpLead.detect:undefined,
           signal: request.signal, onProgress: (progress) => {
             if (running === request) el("audio-progress").value = progress;
           }
@@ -600,10 +623,11 @@ const HarpAudioWorkshop = (() => {
         const replacement = newDraft(file.name, result.duration, result.notes, "Audio study");
         attach(file);
         sample = isSample;
+        lead = useLead;
         midiFile = null;
         el("midi-parts").hidden = true;
         draft = replacement;
-        passage?.begin(draft, "Audio", "Solo recording");
+        passage?.begin(draft, "Audio", lead?"Lead with backing":"Solo recording");
         status("");
         showEditor(true);
         remember();
@@ -628,6 +652,7 @@ const HarpAudioWorkshop = (() => {
       }
       clearSource();
       sample = false;
+      lead = false;
       sourceBytes = 0;
       const replacement = newDraft(midiFile.name, duration, notes, "MIDI study");
       draft = { ...replacement, title: midiFile.title || replacement.title, source: "midi",
@@ -688,6 +713,7 @@ const HarpAudioWorkshop = (() => {
       load(result,kind,part) {
         clearSource();
         sample = false;
+        lead = false;
         sourceBytes = 0;
         midiFile = null;
         el("midi-parts").hidden = true;
@@ -739,7 +765,7 @@ const HarpAudioWorkshop = (() => {
     el("choose-audio").addEventListener("click", () => el("audio-file").click());
     el("choose-midi").addEventListener("click", () => el("midi-file").click());
     el("load-midi-part").addEventListener("click", loadMidiPart);
-    el("sample-audio").addEventListener("click", () => analyze(sampleFile(), true));
+    el("sample-audio").addEventListener("click", () => analyze(sampleFile(el("lead-mode").checked), true));
     el("link-audio").addEventListener("click", () => el("link-file").click());
     el("link-file").addEventListener("change", event => {
       const file = event.target.files[0];
@@ -758,6 +784,7 @@ const HarpAudioWorkshop = (() => {
       clearSource();
       sourceBytes = 0;
       sample = false;
+      lead = false;
       draft = original();
       passage?.stop();
       resetPassage();

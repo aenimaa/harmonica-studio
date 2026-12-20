@@ -33,7 +33,7 @@ const HarpPassageEditor = (() => {
         <label>Beats / bar<select id="score-meter">` + meter + `</select></label>
         <button type="button" class="button primary" id="score-load">Check F♯ fit</button>
       </div>
-      <p>Or use a solo recording or MIDI track</p>
+      <p>Or choose audio or a MIDI track</p>
     </div>`);
     file.prepend(file.querySelector("summary"));
     get("choose-audio").classList.remove("primary");
