@@ -44,7 +44,7 @@ const HarpShell = (() => {
     const app = header.dataset.studioHeader === "app" ? "" : "index.html";
     header.innerHTML = `<div class="masthead-inner">
       <a class="brand" href="${app}#practice" aria-label="Harmonica Studio home">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="brand-mark" aria-hidden="true"></span>
         <span>Harmonica <span class="brand-light">Studio</span></span>
       </a>
       <nav class="tabs" aria-label="Main navigation">
@@ -76,6 +76,17 @@ const HarpShell = (() => {
     </div>`;
     tools = header.querySelector(".tools-menu");
     const summary = tools.querySelector("summary");
+    const marks = {
+      practice:"M5 6v12M9 3v18M13 8v8M17 5v14M21 10v4",
+      curriculum:"M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14",
+      songs:"M9 17V6l12-3v12M9 10l12-3M9 17a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0M21 15a3.5 3 0 1 1-7 0 3.5 3 0 1 1 7 0",
+      melodies:"M12 21S2 15 2 8.5C2 3 9 1 12 7c3-6 10-4 10 1.5C22 15 12 21 12 21Z",
+      progress:"M4 20v-6m5 6V9m5 11v-8m5 8V4",
+      tools:"M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"
+    };
+    for (const link of header.querySelectorAll(".tabs > a, .tools-menu summary")) {
+      link.insertAdjacentHTML("afterbegin",`<svg class="nav-glyph" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${marks[link.dataset.nav || "tools"]}"/></svg>`);
+    }
     setSection(section ?? header.dataset.studioHeader);
     apply(choice);
 

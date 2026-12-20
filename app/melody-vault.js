@@ -57,7 +57,14 @@ const HarpVault = (() => {
           setTimeout(()=>{delete button.dataset.confirm;button.textContent="Remove from this device"},6000);
           return;
         }
-        try{await storage("delete");localStorage.removeItem("harp-melodies-progress-v1");location.reload()}catch{status.textContent="Could not remove the saved copy."}
+        try{
+          await storage("delete");
+          localStorage.removeItem("harp-melodies-progress-v1");
+          let daily;
+          try{daily=JSON.parse(localStorage.getItem("harp-daily-v1"))}catch{localStorage.removeItem("harp-daily-v1")}
+          if(daily?.track){delete daily.track;localStorage.setItem("harp-daily-v1",JSON.stringify(daily))}
+          location.reload();
+        }catch{status.textContent="Could not remove the saved copy."}
       };
       play(scores);
     }
@@ -69,9 +76,9 @@ const HarpVault = (() => {
         const {iv,key,data}=cached;
         const scores=unpack(await subtle.decrypt({name:"AES-GCM",iv},key,data));
         launch(scores);
-        if(scores.some(s=>s.genre))return;
+        if(scores.some(s=>s.beginnerRank))return;
         const upgrade=document.createElement("button");
-        upgrade.textContent="Add genre filters";
+        upgrade.textContent="Update melodies · Add beginner phrases";
         get("home").after(upgrade);
         const sync=()=>upgrade.hidden=upgrading||get("home").hidden;
         window.addEventListener("hashchange",sync);sync();

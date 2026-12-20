@@ -78,10 +78,11 @@ function setRoute(focus = false) {
   HarpShell.setSection(activeTab);
   const lesson = byId(lessons, id) || resumeLesson();
   const song = activeTab === "songs" && byId(library(), id);
-  $("layout").classList.toggle("full", activeTab !== "practice");
+  $("layout").classList.toggle("full", activeTab !== "practice" || (route === "daily" && !id));
   if (activeTab === "practice") renderSidebar(lesson.id);
 
-  if (route === "curriculum") renderCurriculum();
+  if (route === "daily") HarpDaily.render(id);
+  else if (route === "curriculum") renderCurriculum();
   else if (route === "favorites") HarpFavorites.render(main);
   else if (route === "passage") {
     const favorite = id && HarpFavorites.getFavorite(id);
@@ -117,6 +118,7 @@ function setRoute(focus = false) {
       }
     }
     if (!route || route === "practice" || (route === "lesson" && view.activeLesson)) renderOpeningReviewCard();
+    if (view.activeLesson) HarpDaily.launch($("lesson-meta"));
   }
 
   document.title = main.querySelector("h1").textContent + " · Harmonica Studio";
@@ -412,7 +414,7 @@ function renderPractice(entry, isSong, openingReview = false, performing = false
 function renderSteps() {
   const warmup = Math.round(progress.duration * 0.2);
   const review = HarpChecks.reviewMinutes(progress.duration);
-  const times = [warmup, progress.duration - warmup - review, review];
+  const times = view.dailyLesson ? [1, 1, 1] : [warmup, progress.duration - warmup - review, review];
   $("steps").innerHTML = view.entry.steps.map((step, index) => `<button class="step" type="button" data-step="${index}" ${index === view.step ? 'aria-current="step"' : ""}>
     <small>${["Warmup", "Learn", "Review"][index]} · ${times[index]} min</small><b>${step.title}</b></button>`).join("");
 }
@@ -994,9 +996,11 @@ function renderReview(lesson, scheduled, review) {
       <p id="review-message" role="status"></p><div id="review-next" class="form-actions"></div>
     </form>`;
   function changeCheck(phrase) {
+    const daily = main.querySelector(".day-controls");
     const note = $("practice-note").value;
     if (phrase < 0 && !plan.fits) saveProgress({ duration: plan.required });
     renderReview(lesson, scheduled, { active: activeCheck, bpm, phrase });
+    if (daily) main.prepend(daily);
     $("practice-note").value = note;
     $("review-form").querySelector("input").focus();
   }

@@ -1,10 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; img-src 'self'; base-uri 'none'">
-<title>Melodies · F♯</title>
+<title>Melodies · Harmonica Studio</title>
+<link rel="icon" type="image/png" sizes="32x32" href="icons/harp-32.png">
+<script>
+try{const theme=localStorage.getItem("harmonica-studio-theme");if(["dark","light"].includes(theme))document.documentElement.dataset.theme=theme}catch{}
+</script>
 <style>
 :root{color-scheme:light dark;--paper:#f8f6f0;--card:white;--ink:#172944;--quiet:#505d74;--line:#d5d9de;--blue:#2456bc;--gold:#ffbc49;--sea:#126656}
-@media(prefers-color-scheme:dark){:root{--paper:#0e1725;--card:#1b283c;--ink:#edf2fe;--quiet:#b4c3dd;--line:#374760;--sea:#8de5ce}}
+:root{color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--paper:#0e1725;--card:#1b283c;--ink:#edf2fe;--quiet:#b4c3dd;--line:#374760;--sea:#8de5ce}}
+:root[data-theme=dark]{color-scheme:dark;--paper:#0e1725;--card:#1b283c;--ink:#edf2fe;--quiet:#b4c3dd;--line:#374760;--sea:#8de5ce}
 *{box-sizing:border-box}body{max-width:930px;margin:auto;padding:20px;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 header,nav,section,.line,.legend{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 header,.legend{justify-content:space-between}a{color:inherit;text-underline-offset:4px}small,p{color:var(--quiet);margin:0}h1{font:500 clamp(31px,5vw,48px)/1.08 Georgia;margin:26px 0 6px;letter-spacing:-.04em}
@@ -37,7 +43,23 @@ article.playing{border-color:var(--gold)}footer{margin:22px 0;font-size:14px;col
 #download{background:var(--blue);color:white;font-weight:650}#notice{color:var(--sea);text-align:center;margin:14px auto}#forget{margin-top:18px}#unlock label{display:block;margin-top:20px;font-weight:600}
 </style>
 <link rel="stylesheet" href="app/melody-library.css">
-<link rel="stylesheet" href="app/melody-guide.css">  <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app/melody-guide.css">  <meta name="description" content="Practice one phrase at a time with slow playback, visual tabs and a memory challenge. A password unlocks the collection.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Harmonica Studio">
+  <meta property="og:title" content="Melodies · Harmonica Studio">
+  <meta property="og:description" content="Practice one phrase at a time with slow playback, visual tabs and a memory challenge. A password unlocks the collection.">
+  <meta property="og:url" content="https://aenimaa.github.io/harmonica-studio/melodies.html">
+  <meta property="og:image" content="https://aenimaa.github.io/harmonica-studio/icons/studio-card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Harmonica Studio with a ten-hole harmonica and tabs for blow 5, draw 4, blow 4.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Melodies · Harmonica Studio">
+  <meta name="twitter:description" content="Practice one phrase at a time with slow playback, visual tabs and a memory challenge. A password unlocks the collection.">
+  <meta name="twitter:image" content="https://aenimaa.github.io/harmonica-studio/icons/studio-card.png">
+  <meta name="twitter:image:alt" content="Harmonica Studio with a ten-hole harmonica and tabs for blow 5, draw 4, blow 4.">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/harp-180.png">
 </head>
 <body><a id="home" href="index.html#songs">← Songs</a>
@@ -46,6 +68,7 @@ article.playing{border-color:var(--gold)}footer{margin:22px 0;font-size:14px;col
 <button id="download" type="submit">Unlock melodies</button>
 <small>Anyone using this browser profile can play saved songs.</small></form>
 <p id="notice" role="status"></p><div id="book" hidden>
+<a id="today-return" href="index.html#daily" hidden>← Back to today</a>
 <p id="save-warning" role="status"></p>
 <div class="melody-library" hidden></div>
 <div id="session" hidden>
@@ -54,11 +77,13 @@ article.playing{border-color:var(--gold)}footer{margin:22px 0;font-size:14px;col
 <div id="guide"></div>
 <div class="sticky"><section><button id="play">▶ Play</button><button id="reset">Restart</button><button id="loop" aria-pressed="false">Loop</button>
 <select aria-label="Speed" id="speed"><option value=".5">50%</option><option value=".7">70%</option><option value=".85">85%</option><option value="1" selected>100%</option></select>
-<span id="state"></span></section><nav aria-label="Phrase"></nav></div>
+<span id="state"></span></section><nav aria-label="Phrase"></nav>
+<div id="reed-map" aria-hidden="true" hidden></div></div>
 <div class="legend"><span>↑ Blow &nbsp; <strong>↓ Draw</strong> &nbsp; · Rest</span><span>1 dash = 1 second · short dash = fraction</span></div>
 <main></main><p id="practice-blank"></p><p id="hint"></p><footer></footer>
 </div>
 <script src="app/melody-library.js"></script><script src="app/melody-guide.js"></script>
+<script src="app/melody-backup.js"></script>
 <button id="forget">Remove from this device</button></div><script src="app/playback.js"></script><script src="app/melody-vault.js"></script><script>
 "use strict";
 HarpVault.start(songs=>{
@@ -66,6 +91,16 @@ const $=q=>document.querySelector(q),el=(tag,text)=>{const a=document.createElem
 let song,events=[],tiles=[],selected=-1,previous;
 let guide,concealed=false,finished=false;
 const library=$(".melody-library");
+const daily=new URLSearchParams(location.search).get("daily")==="1";
+const reeds=Array.from({length:10},(_,i)=>el("span",String(i+1)));
+$("#reed-map").append(...reeds);
+function highlight(note){
+ reeds.forEach((reed,i)=>{
+  const active=!concealed&&note?.hole===i+1;
+  reed.className=active?"lit":"";
+  reed.textContent=active?note.tab:String(i+1);
+ });
+}
 const storageName="harp-melodies-progress-v1";
 let progress={};
 try{progress=JSON.parse(localStorage.getItem(storageName)||"{}")||{}}catch{}
@@ -89,6 +124,7 @@ const player=new HarmonicaPlayback({onChange:s=>{
    previous=item;
  }
  const current=events[s.index];
+ highlight(s.finished?null:current);
  $("#state").textContent=s.finished?"Done":concealed?(s.playing?"Playing":"Ready"):s.playing||s.index?current.tab+"  "+current.breath:Math.round(s.bpm)+" bpm";
  if(s.finished&&!finished){finished=true;savePlace();guide?.finish()}
  if(!s.finished)finished=false;
@@ -143,6 +179,7 @@ async function play(){
 }
 function display({hidden,muted,listen}){
  concealed=hidden||listen;
+ $("#reed-map").hidden=concealed;highlight(events[player.state.index]);
  $("main").hidden=concealed;$(".legend").hidden=concealed;$("#hint").hidden=concealed;
  $("#practice-blank").hidden=!concealed;
  $("#practice-blank").textContent=listen?"Listen for the shape of the melody.":"Play from memory.";
@@ -153,9 +190,16 @@ function load(){
  savePlace();guide?.destroy();guide=null;player.stop();loop(false);player.setMuted(false);
  song=songs.find(s=>s.id===location.hash.slice(1));
  library.hidden=!!song;$("#session").hidden=!song;$("#home").hidden=!!song;
+ $("#today-return").hidden=!daily;
  if($("#forget"))$("#forget").hidden=!!song;
  if(!song){
-  HarpMelodyLibrary.render(library,songs,{open:s=>location.hash=s.id,read,update});
+  HarpMelodyLibrary.render(library,songs,{open:(s,starter)=>{
+   if(starter)update(s,{line:s.starterLine,index:0,stage:0,speed:.5});
+   location.hash=s.id;
+  },read,update});
+  HarpMelodyBackup.mount(library,songs,()=>progress,next=>{
+   localStorage.setItem(storageName,JSON.stringify(next));progress=next;load();
+  });
   window.scrollTo(0,0);return;
  }
  const saved=read(song);
@@ -164,10 +208,11 @@ function load(){
  $("#subtitle").textContent=song.artist+" · "+song.section+" · F♯ · No bends"+
    (song.low?" · Holes "+song.low+"–"+song.high+" · "+song.level:"");
  $("#hint").textContent=song.hint;
- $("footer").textContent=song.credit+" · Arranged for solo practice. The recording may be in another key.";
+ $("footer").textContent=[song.review,song.credit,"Arranged for solo practice. The recording may be in another key."].filter(Boolean).join(" · ");
  $("#session .sticky nav").replaceChildren();
  for(let i=-1;i<song.lines.length;i++){
   const b=el("button",i<0?"All lines":String(i+1));
+  if(song.beginnerRank&&song.starterLine===i){b.className="starter";b.title="Beginner phrase";b.textContent+=" ★"}
   b.onclick=()=>{choose(i);guide?.refresh()};$("#session .sticky nav").append(b);
  }
  choose(saved.line>=0&&saved.line<song.lines.length?saved.line:-1);

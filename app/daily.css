@@ -1,0 +1,51 @@
+.today-link {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 34px; padding: 0 10px; border-radius: 9px;
+  background: var(--blue-wash); color: var(--blue); text-decoration: none;
+  font: 700 13px var(--sans); text-transform: none; letter-spacing: normal;
+}
+.lesson-meta:has(.today-link) .session-meta + .session-meta { display: none; }
+.day-plan { max-width: 610px; margin-inline: auto; }
+.day-plan header, .day-controls {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: var(--muted); font-size: 14px; margin-bottom: 16px;
+}
+.day-cover {
+  color:#fffdf7; border-radius:20px; padding:clamp(20px,4vw,30px);
+  background:radial-gradient(ellipse at 100% 120%,#3966cf,transparent 70%),linear-gradient(112deg,#142346,#243f7c);
+}
+.day-cover h1 { color:inherit; margin:0; font-size:clamp(31px,6.7vw,46px) }
+.day-meter { margin-top:20px; display:grid; grid-template-columns:repeat(4,1fr) auto; align-items:center; gap:6px; font-size:13px; font-weight:600 }
+.day-meter i { background:#ffffff38; height:6px; border-radius:4px }
+.day-meter .up-next { background:#ffcb74 }
+.day-meter .complete { background:#99eed7 }
+.day-meter span { margin-left:8px }
+.day-plan ol {
+  margin: 14px 0; padding: 0; list-style: none;
+  border: 1px solid var(--line); background: var(--panel); border-radius: 18px; overflow: hidden;
+}
+.day-plan li + li { border-top: 1px solid var(--line); }
+.day-plan li a {
+  display: grid; align-items: center; grid-template-columns: auto 1fr auto;
+  gap: clamp(10px, 2vw, 18px); padding: 17px clamp(12px, 2vw, 22px);
+  text-decoration: none; font-weight: 650; color: var(--ink);
+}
+.day-plan li a:is(:hover,[aria-current]) { background: var(--blue-wash); }
+.day-plan li a:focus-visible { outline-offset: -4px; }
+.day-plan b {
+  display: grid; place-items: center; width: 32px; height: 32px;
+  border-radius: 50%; color: var(--blue); border: 1px solid var(--control-line);
+}
+.day-plan [aria-current] b { background: var(--blue); color: var(--paper); border: 0; }
+.day-plan li a:not([aria-current]):has(b) b { font-size:14px }
+.day-plan .button.primary { min-height:48px; border-radius:14px }
+.day-plan small, .day-plan time { color: var(--muted); font-size: 13px; font-weight: 560; }
+.day-plan small { display: block; margin-bottom: 3px; }
+.day-plan .button { width: 100%; margin-bottom: 10px; }
+.day-controls { clear: both; }
+.player-only .day-controls { display: none; }
+.focus-session .lesson-heading:has(.mobile-sessions[hidden]) .focus-title::after { display:none; }
+@media (max-width: 735px), (max-height: 680px) {
+  .today-link { font-size: 12px; padding-inline: 5px; }
+  .lesson-meta:has(.today-link) .session-meta { display: none; }
+}

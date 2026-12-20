@@ -1,4 +1,4 @@
-<p align="center"><img src="icons/harp-192.png" width="64" alt=""></p>
+<p align="center"><img src="icons/studio-card.png" width="720" alt="Harmonica Studio. See the holes. Hear the tune. Play offline."></p>
 
 # Harmonica Studio
 
@@ -9,6 +9,14 @@ A visual, offline practice app for the 10-hole HOHNER Marine Band Crossover in F
 ![Hot Cross Buns in Harmonica Studio, with hole 4 highlighted for a draw, playback and tempo controls, and a row of numbered tabs.](docs/images/practice.webp)
 
 ## From a first note to a whole tune
+
+Tap **Today** in Practice to open [an eight-minute session](https://aenimaa.github.io/harmonica-studio/#daily). Each step is an estimate. Stop and resume on this device at any time today.
+
+| 1 min | 3 min | 3 min | 1 min |
+|---|---|---|---|
+| Warm up | Continue your lesson | Play a melody | Recall or self-check |
+
+Today uses the current lesson and due reviews. On the installed site it can open an unfinished starred or recent melody. Otherwise it chooses a course tune. **Done** checks off an activity. Only your self-check score can advance your lesson.
 
 Follow **Hold 4 → Switch → Move → Tune → Recall** in the first four self-checks. Missed the target? The highlighted button opens a short retry at your tempo. Pass both full runs of *Hot Cross Buns* in your current lesson and Practice offers the whole song from memory the next day. Preview and single-phrase scores leave your path unchanged.
 
@@ -50,11 +58,15 @@ Archived studies keep their place and are skipped until restored. You need three
 
 ## Install and practice offline
 
-**Melodies** opens the private player. Enter the melody password once while online. The device saves the collection for offline playback. Anyone using the same browser profile can open it. Use **Remove from this device** to clear that copy. The password stays with the owner. If an older download shows **Add genre filters**, enter the same password once online to refresh it.
+**Melodies** opens the private player. Enter the melody password once while online. The device saves the collection for offline playback. Anyone using the same browser profile can open it. Use **Remove from this device** to clear that copy. The password stays with the owner. For an older download, tap **Update melodies · Add beginner phrases** and enter the same password once online. Your stars and progress stay in place.
+
+Tap **★ Beginner phrases** for short passages on holes 4–6. Pick a card to hear the selected phrase at half speed. **Watch** lights up the current hole and breath direction. A phrase can be easy even if the full tune has wide jumps. **Check by ear** means the arrangement still needs a listening check.
 
 Filter cards by difficulty, genre or hole range. Star a melody or tap **Continue** to pick up the last phrase, speed and stage on this device. Practice with **Listen → Watch → Follow → Play alone → Recall**. Reveal the tab to check yourself, or finish a full recall without hints and mark it mastered.
 
 Each full dash under a note represents one second at the selected speed.
+
+**Back up progress** saves your melody stars, mastery and positions in a separate private file, without song titles or music. Restore on another device with the same collection. The latest positions win and stars and mastery are combined.
 
 <img src="docs/images/phone.webp" width="245" align="right" alt="The dark-theme Match by ear exercise on a phone, with replay and hole and breath choices.">
 

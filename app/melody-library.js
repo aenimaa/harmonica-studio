@@ -27,8 +27,8 @@ const HarpMelodyLibrary = (() => {
   }
 
   // A miniature piano roll of the opening notes, including relative lengths.
-  function motif(song) {
-    const notes = song.lines.flat().filter(n => n.midi != null).slice(0, 10);
+  function motif(song, starter) {
+    const notes = (starter?song.lines[song.starterLine]:song.lines.flat()).filter(n => n.midi != null).slice(0, 10);
     const pitches = notes.map(n => n.midi);
     const low = Math.min(...pitches);
     const spread = Math.max(5, Math.max(...pitches) - low);
@@ -77,7 +77,12 @@ const HarpMelodyLibrary = (() => {
       draw();
       search.focus();
     });
-    stats.append(count, reset);
+    const easy = button("ml-easy", "★ Beginner phrases", () => {
+      state.view = state.view === "easy" ? "all" : "easy";
+      draw();
+    });
+    easy.hidden = !songs.some(s=>s.beginnerRank);
+    stats.append(count, easy, reset);
     const grid = node("div", "ml-grid");
     container.replaceChildren(heading, resume, tabs, tools, stats, grid);
 
@@ -103,21 +108,24 @@ const HarpMelodyLibrary = (() => {
     select("holes", "Holes", [["4-6", "Only 4–6"], ["4-7", "Only 4–7"], ["1-7", "Only 1–7"], ["8+", "Uses 8–10"]]);
     function card({song, progress}) {
       const panel = node("div", "ml-card");
-      const play = button("ml-open", "", () => open(song));
+      const starter=state.view==="easy";
+      const play = button("ml-open", "", () => open(song, starter));
       const name = node("strong", "ml-name", song.title);
       name.dir = "auto";
       const artist = node("span", "ml-artist", song.artist);
       artist.dir = "auto";
       const words = node("span", "ml-words");
       words.append(name, artist);
-      const range = song.low === song.high ? "Hole " + song.low : "Holes " + song.low + "–" + song.high;
-      const meta = node("span", "ml-meta", [levelName(song.level), range, song.genre].filter(Boolean).join(" · "));
+      const {low,high}=bounds(song);
+      const range = low === high ? "Hole " + low : "Holes " + low + "–" + high;
+      const meta = node("span", "ml-meta", [starter?"Phrase "+(song.starterLine+1):levelName(song.level), range, song.genre].filter(Boolean).join(" · "));
       const foot = node("span", "ml-foot");
-      foot.append(node("span", "", progress.mastered ? "✓ Mastered" : progress.last ? position(song, progress) :
-        song.saved ? "From your library" : "Suggested"));
+      foot.append(node("span", "", starter ? "#"+song.beginnerRank+" · Listen at 50%" :
+        progress.mastered ? "✓ Mastered" : progress.last ? position(song, progress) :
+        [song.saved ? "From your library" : "Suggested",song.review].filter(Boolean).join(" · ")));
       foot.append(node("span", "ml-arrow", "→"));
       if (progress.mastered) foot.classList.add("ml-done");
-      play.append(motif(song), words, meta, foot);
+      play.append(motif(song,starter), words, meta, foot);
       const star = button("ml-star", progress.star ? "★" : "☆", () => {
         const index = [...grid.children].indexOf(panel);
         update(song, {star: !progress.star});
@@ -130,6 +138,11 @@ const HarpMelodyLibrary = (() => {
       panel.append(play, star);
       return panel;
     }
+    function bounds(song){
+      if(state.view!=="easy")return song;
+      const holes=song.lines[song.starterLine].map(n=>n.hole).filter(Boolean);
+      return {low:Math.min(...holes),high:Math.max(...holes)};
+    }
     function draw() {
       const entries = songs.map(song => ({song, progress: read(song)}));
       const latest = entries.filter(x => x.progress.last && !x.progress.mastered)
@@ -138,7 +151,8 @@ const HarpMelodyLibrary = (() => {
       for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab.dataset.mlView === state.view));
       const query = normalize(state.query);
       const filtered = !!(state.query || state.level || state.genre || state.holes || state.view !== "all");
-      reset.hidden = !filtered;
+      reset.hidden = !(state.query || state.level || state.genre || state.holes);
+      easy.setAttribute("aria-pressed",String(state.view==="easy"));
       resume.replaceChildren();
       if (latest && !filtered) {
         const { song, progress } = latest;
@@ -152,12 +166,13 @@ const HarpMelodyLibrary = (() => {
       }
       const [min,max] = state.holes.split("-").map(Number);
       const matching = entries.filter(({song,progress}) => {
-        if (state.view === "recent" ? !progress.last : state.view !== "all" && !progress[state.view]) return false;
+        if (state.view==="easy" ? !song.beginnerRank : state.view === "recent" ? !progress.last : state.view !== "all" && !progress[state.view]) return false;
         if (state.genre && song.genre !== state.genre || state.level && song.level !== state.level) return false;
-        if (state.holes && (state.holes === "8+" ? song.high < 8 : song.low < min || song.high > max)) return false;
+        const {low,high}=bounds(song);
+        if (state.holes && (state.holes === "8+" ? high < 8 : low < min || high > max)) return false;
         return !query || normalize(song.title + " " + song.artist).includes(query);
       });
-      matching.sort((a,b) => (state.view === "recent" ? b.progress.last - a.progress.last :
+      matching.sort((a,b) => (state.view==="easy" ? a.song.beginnerRank-b.song.beginnerRank : state.view === "recent" ? b.progress.last - a.progress.last :
         Number(!!b.song.saved) - Number(!!a.song.saved)) || a.song.title.localeCompare(b.song.title));
       count.textContent = matching.length + (matching.length === 1 ? " melody" : " melodies");
       grid.replaceChildren(...matching.map(card));
