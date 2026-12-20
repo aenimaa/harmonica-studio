@@ -1,0 +1,176 @@
+.melody-library {
+  min-width: 0;
+  margin: 20px 0;
+  color: var(--ink);
+}
+.melody-library [hidden] { display: none !important }
+.melody-library :is(button,input,select) { font-family: inherit; margin: 0 }
+.melody-library :is(button,input,select):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.melody-library :is(.ml-heading,.ml-stats,.ml-foot,.ml-continue) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.melody-library .ml-heading { flex-wrap: wrap; margin-bottom: 14px }
+.melody-library .ml-title {
+  font: 500 clamp(31px,5vw,46px)/1.08 Georgia,serif;
+  letter-spacing: -.04em;
+  margin: 0;
+}
+.melody-library :is(.ml-total,.ml-count,.ml-artist,.ml-meta,.ml-foot) {
+  font: 500 13px/1.35 system-ui,sans-serif;
+  color: var(--quiet);
+}
+.melody-library .ml-total { color: var(--sea); font-weight: 650 }
+.melody-library .ml-continue {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 16px;
+  padding: 15px 20px;
+  color: white;
+  border: none;
+  border-radius: 17px;
+  background: linear-gradient(110deg,#173e83,#225ac4);
+}
+.melody-library .ml-continue .ml-name { font-size: 21px; margin: 3px 0 }
+.melody-library .ml-eyebrow { font-size: 11px; text-transform: uppercase; letter-spacing: .13em; color: #ffda92 }
+.melody-library .ml-position { font-size: 13px; font-weight: 500 }
+.melody-library .ml-go {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  padding-left: 2px;
+  background: var(--gold);
+  color: #162b4c;
+  border-radius: 50%;
+}
+.melody-library .ml-tabs {
+  display: grid;
+  grid-template-columns: auto repeat(3,1fr);
+  gap: 3px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 3px;
+}
+.melody-library .ml-tab {
+  font-size: clamp(12px,3.55vw,15px);
+  padding: 6px clamp(4px,1vw,12px);
+  border: none;
+  background: transparent;
+  min-height: 42px;
+}
+.melody-library .ml-tab:first-child { padding-inline: 14px }
+.melody-library .ml-tab[aria-pressed=true] { background: var(--ink); color: var(--paper) }
+.melody-library .ml-tools {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr;
+  gap: 6px;
+}
+.melody-library .ml-input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 6px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+.melody-library input.ml-input {
+  grid-column: 1/-1;
+  font-size: 16px;
+  padding: 9px 14px;
+}
+.melody-library .ml-stats { min-height: 44px }
+.melody-library .ml-reset {
+  background: none;
+  color: var(--sea);
+  border: none;
+  padding: 0 2px;
+  font-size: 14px;
+}
+.melody-library .ml-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,264px),1fr));
+  gap: 12px;
+}
+.melody-library .ml-card { min-width: 0; position: relative }
+.melody-library .ml-open {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  padding: 16px 16px 10px;
+  border-radius: 16px;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: 1fr auto auto;
+  align-items: center;
+  gap: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.melody-library .ml-open:hover { border-color: var(--sea) }
+.melody-library .ml-words { display: grid; min-width: 0; gap: 3px; overflow-wrap: anywhere }
+.melody-library .ml-open .ml-words { padding-right: 30px }
+.melody-library .ml-name { font-size: 17px; line-height: 1.2; letter-spacing: -.02em }
+.melody-library .ml-motif {
+  display: flex;
+  height: 52px;
+  padding: 0 6px;
+  gap: 1px;
+  border-radius: 12px;
+  background: #204daf;
+}
+.melody-library .ml-motif i {
+  position: relative;
+  align-self: flex-end;
+  height: 7px;
+  border-radius: 3px;
+  background: white;
+}
+.melody-library .ml-motif i.draw { background: #ffd584 }
+.melody-library .ml-card:nth-child(3n+2) .ml-motif { background: #126656 }
+.melody-library .ml-card:nth-child(3n) .ml-motif { background: #63409d }
+.melody-library .ml-meta { grid-column: 1/-1; overflow-wrap: anywhere }
+.melody-library .ml-foot {
+  border-top: 1px solid var(--line);
+  grid-column: 1/-1;
+  padding-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.melody-library .ml-done { color: var(--sea) }
+.melody-library .ml-arrow { font-size: 19px; line-height: 1 }
+.melody-library .ml-star {
+  position: absolute;
+  top: 10px;
+  right: 6px;
+  width: 44px;
+  padding: 0;
+  min-height: 44px;
+  font-size: 25px;
+  color: var(--quiet);
+  background: transparent;
+  border: none;
+}
+.melody-library .ml-star[aria-pressed=true] { color: #a46100; background: transparent }
+.melody-library .ml-empty { grid-column: 1/-1; padding: 18px 0; text-align: center }
+@media(prefers-color-scheme:dark) {
+  .melody-library .ml-star[aria-pressed=true] { color: var(--gold) }
+}
+@media(min-width:660px) {
+  .melody-library .ml-tools { grid-template-columns: 2fr 1fr 1fr 1fr; gap: 10px }
+  .melody-library input.ml-input { grid-column: auto }
+  .melody-library .ml-input { font-size: 15px; padding-inline: 11px }
+  .melody-library .ml-tabs { grid-template-columns: repeat(4,1fr) }
+}

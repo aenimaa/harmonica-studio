@@ -57,20 +57,34 @@ const HarpVault = (() => {
           setTimeout(()=>{delete button.dataset.confirm;button.textContent="Remove from this device"},6000);
           return;
         }
-        try{await storage("delete");location.reload()}catch{status.textContent="Could not remove the saved copy."}
+        try{await storage("delete");localStorage.removeItem("harp-melodies-progress-v1");location.reload()}catch{status.textContent="Could not remove the saved copy."}
       };
       play(scores);
     }
     if(!subtle){status.textContent="Open the secure HTTPS app to use My Melodies.";return}
+    let upgrading=false;
     try{
       const cached=await storage("get");
       if(cached){
         const {iv,key,data}=cached;
-        launch(unpack(await subtle.decrypt({name:"AES-GCM",iv},key,data)));
-        return;
+        const scores=unpack(await subtle.decrypt({name:"AES-GCM",iv},key,data));
+        launch(scores);
+        if(scores.some(s=>s.genre))return;
+        const upgrade=document.createElement("button");
+        upgrade.textContent="Add genre filters";
+        get("home").after(upgrade);
+        const sync=()=>upgrade.hidden=upgrading||get("home").hidden;
+        window.addEventListener("hashchange",sync);sync();
+        upgrade.onclick=()=>{
+          upgrading=true;upgrade.hidden=true;get("book").hidden=true;form.hidden=false;
+          form.querySelector("p").textContent="Enter the same password to update your offline copy. Your practice progress stays here.";
+          const cancel=document.createElement("button");
+          cancel.type="button";cancel.textContent="Cancel";cancel.onclick=()=>location.reload();
+          form.append(cancel);field.focus();
+        };
       }
     }catch{status.textContent="Couldn’t open the saved copy. Unlock again to restore it."}
-    form.hidden=false;
+    form.hidden=!get("book").hidden;
     form.onsubmit=async e=>{
       e.preventDefault();
       const button=get("download");
@@ -90,6 +104,11 @@ const HarpVault = (() => {
         status.textContent="";
         try{await remember(clear)}
         catch{status.textContent="Playing for this visit only. Enable device storage for offline use."}
+        if(upgrading){
+          if(!status.textContent)location.reload();
+          else status.textContent="Could not save the update. Your previous songs are still available.";
+          return;
+        }
         launch(scores);
       }catch{status.textContent="Download unavailable. Check your connection and try again."}
       finally{button.disabled=false}

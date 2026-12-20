@@ -1,0 +1,46 @@
+.melody-guide {
+  margin: 18px 0 0;
+  padding: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+}
+.melody-guide .mg-stages {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr)) minmax(0,1.3fr) minmax(0,1fr);
+  gap: 5px;
+}
+.melody-guide .mg-stages button {
+  padding: 6px 2px;
+  font-size: 14px;
+  line-height: 1.15;
+  color: var(--quiet);
+  background: var(--paper);
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+.melody-guide .mg-stages button[aria-pressed=true] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.melody-guide p { margin: 12px 3px; font-size: 15px; color: var(--ink); }
+.melody-guide .mg-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.melody-guide .mg-actions button {
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.melody-guide [hidden] { display: none; }
+.melody-guide .mg-actions button:is([data-guide=next],[data-guide=master]) {
+  background: var(--blue);
+  color: #fff;
+  border-color: transparent;
+  margin-left: auto;
+}
+@media(max-width:540px){
+  .melody-guide { padding: 8px; margin-top: 12px; }
+  .melody-guide p { font-size: 14px; margin: 8px 2px; }
+  .melody-guide .mg-stages { gap: 3px; }
+  .melody-guide .mg-stages button { font-size: clamp(11px,3.2vw,14px); }
+  .melody-guide .mg-actions button { padding: 6px 8px; font-size: 13px; }
+}

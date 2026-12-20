@@ -51,6 +51,7 @@ const HarpShell = (() => {
         <a href="${app}#practice" data-nav="practice">Practice</a>
         <a href="${app}#curriculum" data-nav="curriculum">Lessons</a>
         <a href="${app}#songs" data-nav="songs">Songs</a>
+        <a href="${location.protocol==="file:"?".private-music/":""}melodies.html" data-nav="melodies">Melodies</a>
         <a href="${app}#progress" data-nav="progress">Progress</a>
         <details class="tools-menu">
           <summary>Tools</summary>
